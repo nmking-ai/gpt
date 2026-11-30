@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { access, lstat, readFile, readdir } from "node:fs/promises";
 import test from "node:test";
 import { assertPublicDocument, checkPackage, references, root, serviceIds } from "../scripts/sync-connect.mjs";
-import { readCatalog } from "../scripts/build-service-plugins.mjs";
+import { readCatalog, readOpenAIMarketplace } from "../scripts/build-service-plugins.mjs";
 
 const read = (path) => readFile(new URL(path, root), "utf8");
 const json = async (path) => JSON.parse(await read(path));
@@ -13,19 +13,38 @@ const portable = await json(directory + "plugin.json");
 const compatibility = await json(directory + ".codex-plugin/plugin.json");
 const skill = await read(skillRoot + "SKILL.md");
 const services = (await readCatalog()).services;
+const upstream = await readOpenAIMarketplace();
 
 test("main marketplace exposes independently registered services, not the legacy aggregate", async () => {
   assert.equal(marketplace.name, "nmking-plugins");
   assert.equal(marketplace.interface.displayName, "NMKING 外掛市集");
-  assert.equal(marketplace.plugins.length, services.length);
-  assert.deepEqual(marketplace.plugins.map((p) => p.name), services.map((s) => `nmking-${s.id}`));
-  for (const entry of marketplace.plugins) {
+  const local = marketplace.plugins.filter((entry) => entry.source.source === "local");
+  assert.deepEqual(local.map((p) => p.name), services.map((s) => `nmking-${s.id}`));
+  for (const entry of local) {
     assert.deepEqual(entry.source, { source: "local", path: `./plugins/${entry.name}` });
     assert.equal(entry.policy.installation, "AVAILABLE");
     assert.equal(entry.policy.authentication, "ON_INSTALL");
     assert.equal(entry.category, "Productivity");
     await access(new URL(entry.source.path + "/plugin.json", root));
   }
+});
+
+test("the reviewed upstream references come first, with pinned sources and no implicit installation", () => {
+  assert.deepEqual(marketplace.plugins.slice(0, upstream.plugins.length), upstream.plugins);
+  assert.equal(marketplace.plugins.length, upstream.plugins.length + services.length);
+  assert.equal(new Set(marketplace.plugins.map(({ name }) => name)).size, marketplace.plugins.length);
+  assert.ok(upstream.plugins.every(({ source, policy }) =>
+    source.source !== "local" && source.sha.length === 40 && policy.installation === "AVAILABLE"));
+  const index = new Map(upstream.plugins.map((entry) => [entry.name, entry]));
+  assert.deepEqual(index.get("vercel").source, {
+    source: "git-subdir", url: "https://github.com/openai/plugins.git",
+    path: "./plugins/vercel", sha: upstream.openai_commit,
+  });
+  assert.deepEqual(index.get("build-web-apps").policy, {
+    installation: "AVAILABLE", authentication: "ON_USE", products: ["CODEX"],
+  });
+  assert.equal(index.get("aws-core").source.path, "plugins/aws-core");
+  assert.ok(marketplace.plugins.some(({ name }) => name === "nmking-vercel"));
 });
 
 test("legacy aggregate manifests retain identity and presentation", () => {

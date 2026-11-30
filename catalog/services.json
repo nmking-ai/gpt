@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "marketplace_version": "0.3.0",
+  "marketplace_version": "0.4.0",
   "services": [
     { "id": "canva", "name": "Canva", "version": "0.2.0", "icon": "canva", "accent": "#007F8B" },
     { "id": "github", "name": "GitHub", "version": "0.2.0", "icon": "github", "accent": "#181717" },

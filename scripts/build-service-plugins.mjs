@@ -30,6 +30,44 @@ export async function readCatalog() {
   return catalog;
 }
 
+export async function readOpenAIMarketplace() {
+  const catalog = await json("catalog/openai-marketplaces.json");
+  assert.equal(catalog.schema_version, 1);
+  assert.match(catalog.openai_commit, /^[0-9a-f]{40}$/);
+  assert.deepEqual(catalog.catalogs.map(({ path }) => path),
+    [".agents/plugins/marketplace.json", ".agents/plugins/api_marketplace.json"]);
+  assert.ok(catalog.catalogs.every(({ count }) => Number.isSafeInteger(count) && count > 0));
+  assert.ok(catalog.plugins.length >= Math.max(...catalog.catalogs.map(({ count }) => count)));
+  assert.ok(catalog.plugins.length <= catalog.catalogs.reduce((sum, { count }) => sum + count, 0));
+  const names = new Set();
+  const openaiSource = "https://github.com/openai/plugins.git";
+  for (const entry of catalog.plugins) {
+    const { name, source, policy, category } = entry;
+    assert.match(name, /^[a-z0-9]+(?:-[a-z0-9]+)*$/);
+    assert.ok(!name.startsWith("nmking-") && !names.has(name), name);
+    names.add(name);
+    assert.match(source.sha, /^[0-9a-f]{40}$/);
+    assert.match(source.url, /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\.git$/);
+    if (source.source === "git-subdir") {
+      const parts = source.path.replace(/^\.\//, "").split("/");
+      assert.ok(parts.every((part) => /^[\w.-]+$/.test(part) && part !== "." && part !== ".."), name);
+    } else {
+      assert.equal(source.source, "url", name);
+      assert.equal(source.path, undefined, name);
+    }
+    if (source.url === openaiSource) {
+      assert.equal(source.source, "git-subdir", name);
+      assert.match(source.path, /^\.\/plugins\//);
+      assert.equal(source.sha, catalog.openai_commit, name);
+    }
+    assert.equal(policy.installation, "AVAILABLE", name);
+    assert.ok(["ON_INSTALL", "ON_USE"].includes(policy.authentication), name);
+    assert.equal(typeof category, "string");
+    if (policy.products !== undefined) assert.deepEqual(policy.products, ["CODEX"], name);
+  }
+  return catalog;
+}
+
 export function serviceIcon(service, icon) {
   assert.ok(icon);
   assert.match(icon.hex, /^[0-9A-F]{6}$/);
@@ -70,6 +108,7 @@ async function ownDocument(service, ext, bootstrapLegacy) {
 
 export async function serviceOutputs({ bootstrapLegacy = false, catalog: selectedCatalog } = {}) {
   const catalog = selectedCatalog ?? await readCatalog();
+  const upstream = await readOpenAIMarketplace();
   const connections = await readConnections();
   const icons = await json("catalog/icon-sources.json");
   const license = await readFile(new URL("third_party/simple-icons/LICENSE.md", root));
@@ -150,17 +189,20 @@ export async function serviceOutputs({ bootstrapLegacy = false, catalog: selecte
   }
   outputs.set(".agents/plugins/marketplace.json", format({
     name: "nmking-plugins", interface: { displayName: "NMKING 外掛市集" },
-    plugins: catalog.services.map((service) => ({
-      name: pluginName(service.id), source: { source: "local", path: `./${pluginPath(service.id).replace(/\/$/, "")}` },
-      policy: { installation: "AVAILABLE", authentication: "ON_INSTALL" }, category: "Productivity",
-    })),
+    plugins: [
+      ...upstream.plugins,
+      ...catalog.services.map((service) => ({
+        name: pluginName(service.id), source: { source: "local", path: `./${pluginPath(service.id).replace(/\/$/, "")}` },
+        policy: { installation: "AVAILABLE", authentication: "ON_INSTALL" }, category: "Productivity",
+      })),
+    ],
   }));
-  return { catalog, outputs };
+  return { catalog, outputs, upstreamCount: upstream.plugins.length };
 }
 
 export async function buildServicePlugins({ check = false, bootstrapLegacy = false } = {}) {
   assert.ok(!(check && bootstrapLegacy), "Check mode must not bootstrap files");
-  const { catalog, outputs } = await serviceOutputs({ bootstrapLegacy });
+  const { catalog, outputs, upstreamCount } = await serviceOutputs({ bootstrapLegacy });
   for (const [path, content] of outputs) {
     const bytes = Buffer.isBuffer(content) ? content : Buffer.from(content);
     assertPublicDocument(bytes.toString("utf8"));
@@ -182,7 +224,7 @@ export async function buildServicePlugins({ check = false, bootstrapLegacy = fal
       }
     }
   }
-  return { marketplace_version: catalog.marketplace_version, plugins: catalog.services.length, unique_icons: catalog.services.length, generated_files: outputs.size, mcp_servers: catalog.services.length };
+  return { marketplace_version: catalog.marketplace_version, plugins: catalog.services.length, upstream_plugins: upstreamCount, marketplace_entries: catalog.services.length + upstreamCount, unique_icons: catalog.services.length, generated_files: outputs.size, mcp_servers: catalog.services.length };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {

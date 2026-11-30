@@ -1,7 +1,9 @@
 # NMKING 外掛市集
 
-供 Codex 引入的 Git 市集。**一項服務、一個圖示、一個可獨立安裝的外掛。**
-目前 13 個獨立外掛都**包含真正的 MCP 宣告**，不再只有操作指南。
+供 Codex 引入的 Git 市集。**前面是 66 個來自 OpenAI 公開市集清單的外掛，後面是 13 個 NMKING 自有外掛。**
+官方清單項目直接指向原作者的固定 Git 版本；本儲存庫不重包或重新發布第三方外掛程式碼。
+
+13 個 NMKING 自有外掛都**包含真正的 MCP 宣告**，不只提供操作指南。
 安裝後 Codex 可直接載入該服務的 MCP，並提供登入引導；不必另外手動新增伺服器。
 每個套件有不同的 `nmking-<service>` MCP 識別名稱，不覆寫既有全域設定。
 
@@ -15,7 +17,7 @@
 | 欄位 | 內容 |
 | --- | --- |
 | 來源 | `youjunjer/nmking-plugins` |
-| Git 參照 | `main`；固定版本可用 `v0.3.0` |
+| Git 參照 | `main`；固定版本可用 `v0.4.0` |
 | 稀疏路徑 | 留空 |
 
 加入後選擇 **NMKING 外掛市集**，只安裝需要的服務，再於該外掛選擇連接／登入。不要只取
@@ -36,8 +38,21 @@ codex mcp login nmking-padlet
 codex plugin marketplace upgrade nmking-plugins
 ```
 
-固定在舊版的 Git 參照需改成 `main` 或 `v0.3.0`，才會取得真正的 MCP 套件。
-更新市集後，還要在外掛介面更新已安裝的服務；CLI 使用者可重新執行該服務的 `plugin add`。
+固定在舊版的 Git 參照需改成 `main` 或 `v0.4.0`，才會看到合併清單。更新市集不會自動安裝外掛、
+更換登入身分、共用授權，或替換已安裝的包。可在外掛介面個別安裝或更新需要的服務。
+
+## 官方清單項目
+
+清單來自 [OpenAI 的一般市集](https://github.com/openai/plugins/blob/981b02c0c44058b595f3b4180002c3ae3c806d40/.agents/plugins/marketplace.json) 與
+[API Key 市集](https://github.com/openai/plugins/blob/981b02c0c44058b595f3b4180002c3ae3c806d40/.agents/plugins/api_marketplace.json)。
+去重後共 66 項（62 項指向 OpenAI 儲存庫，4 項指向原合作夥伴的儲存庫）。
+兩份清單同名時使用一般市集的項目；原名稱、分類和安裝時／使用時的授權設定均保留。
+每項來源與版本均記錄在 [catalog/openai-marketplaces.json](catalog/openai-marketplaces.json)。
+
+同名服務請確認來源。以 Vercel 為例，`vercel` 指向公開的上游外掛，
+`nmking-vercel` 則是 NMKING 自有的 MCP 包裝和登入引導。從自訂市集選裝上游包
+不等於透過 Codex 內建的 OpenAI 市集安裝；帳號功能、工具、授權和可用性仍受客戶端、
+工作區政策和供應商限制。如果需要官方內建身分或已連結的帳號，請從 OpenAI 原生市集選用。
 
 ## 登入方式
 
@@ -60,7 +75,7 @@ Composio 的五項外掛各有自己的 MCP 識別名稱及指定 toolkit，避�
 它們仍共用 Composio 後端。toolkit 的選擇是登入／操作引導，不是硬性的伺服器層工具隔離。
 不得因登入 Composio 就自動替全部服務開授權，也不能把它們稱為 Google／GitHub 官方 MCP。
 
-## 13 項服務
+## 13 項 NMKING 服務
 
 | 圖示 | 服務 | 獨立外掛名稱 |
 | --- | --- | --- |
@@ -99,7 +114,8 @@ npm test
 npm run check
 ```
 
-平常建置與檢查不連網、不執行帳號授權。`catalog/services.json` 控制主清單與每個服務的版本，
+平常建置與檢查不連網、不執行帳號授權。`catalog/openai-marketplaces.json` 固定上游外掛來源，
+`catalog/services.json` 控制 NMKING 的清單與每個服務的版本，
 `catalog/connections.json` 控制現行 MCP 端點、傳輸與登入方式。產生 portable `mcp.json`
 及相容格式 `.mcp.json`，並在 manifest 中明確引用；不把憑證寫進套件。
 每個外掛自己的 `references/service.md`、`service.json` 保留歷史文件，建置不會從舊包覆寫它們。
@@ -111,17 +127,19 @@ npm run check
 ## 舊版與來源
 
 舊版 [NMKING Connect 整合包](plugins/nmking-connect/) 與固定標籤 `v0.1.0`、`v0.1.1` 保留，
-但新版主清單只列 13 項個別服務，不多放一個整合入口。不會替使用者解除安裝舊包。
+但新版主清單的 NMKING 區只列 13 項個別服務，不多放一個整合入口。不會替使用者解除安裝舊包。
 需要舊整合包時可使用原固定版本；新使用者請選個別服務。
 
 - [原始網頁連線規格](https://ai.nmking.io/connect)
 - [圖示來源與授權](third_party/simple-icons/README.md)
 
 本儲存庫是 **使用者自行加入的自訂市集**，不是 OpenAI 內建公開目錄的上架／審查結果。
-所有指南由 NMKING 整理，非第三方服務供應商官方外掛；品牌名稱與商標屬各自權利人。
+NMKING 自有指南由 NMKING 整理，非第三方服務供應商官方外掛；上游外掛仍由原作者發布。
+品牌名稱與商標屬各自權利人。
 
 ## 版本紀錄
 
+- `0.4.0`：合併兩份公開 Codex 官方市集清單，新增 66 個有固定來源的外掛項目；13 個 NMKING 包不變。
 - `0.3.0`：13 個服務加入真正的 MCP 宣告，外掛各為 `0.2.0`；包含 12 個遠端 OAuth 連線及 1 個官方 Colab 本機 MCP，附個別登入引導。
 - `0.2.0`：主市集拆為 13 個可獨立安裝的服務圖示；每個服務外掛初版為 `0.1.0`。
 - `0.1.1`：補上舊整合包的清單、輸入區與 Skill 圖示。
