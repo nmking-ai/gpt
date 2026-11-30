@@ -26,6 +26,7 @@ export async function readCatalog() {
     assert.match(service.accent, /^#[0-9A-F]{6}$/);
     assert.ok(service.name && service.name.length <= 25);
     assert.doesNotMatch(service.name, /[\r\n<>]/);
+    if (service.superseded_by !== undefined) assert.equal(service.superseded_by, service.id);
   }
   return catalog;
 }
@@ -109,6 +110,13 @@ async function ownDocument(service, ext, bootstrapLegacy) {
 export async function serviceOutputs({ bootstrapLegacy = false, catalog: selectedCatalog } = {}) {
   const catalog = selectedCatalog ?? await readCatalog();
   const upstream = await readOpenAIMarketplace();
+  const upstreamNames = new Set(upstream.plugins.map(({ name }) => name));
+  const listedServices = catalog.services.filter((service) => {
+    if (service.superseded_by === undefined) return true;
+    assert.equal(service.superseded_by, service.id);
+    assert.ok(upstreamNames.has(service.superseded_by), "Missing upstream replacement for " + service.id);
+    return false;
+  });
   const connections = await readConnections();
   const icons = await json("catalog/icon-sources.json");
   const license = await readFile(new URL("third_party/simple-icons/LICENSE.md", root));
@@ -191,18 +199,18 @@ export async function serviceOutputs({ bootstrapLegacy = false, catalog: selecte
     name: "nmking-plugins", interface: { displayName: "NMKING 外掛市集" },
     plugins: [
       ...upstream.plugins,
-      ...catalog.services.map((service) => ({
+      ...listedServices.map((service) => ({
         name: pluginName(service.id), source: { source: "local", path: `./${pluginPath(service.id).replace(/\/$/, "")}` },
         policy: { installation: "AVAILABLE", authentication: "ON_INSTALL" }, category: "Productivity",
       })),
     ],
   }));
-  return { catalog, outputs, upstreamCount: upstream.plugins.length };
+  return { catalog, outputs, upstreamCount: upstream.plugins.length, listedCount: listedServices.length };
 }
 
 export async function buildServicePlugins({ check = false, bootstrapLegacy = false } = {}) {
   assert.ok(!(check && bootstrapLegacy), "Check mode must not bootstrap files");
-  const { catalog, outputs, upstreamCount } = await serviceOutputs({ bootstrapLegacy });
+  const { catalog, outputs, upstreamCount, listedCount } = await serviceOutputs({ bootstrapLegacy });
   for (const [path, content] of outputs) {
     const bytes = Buffer.isBuffer(content) ? content : Buffer.from(content);
     assertPublicDocument(bytes.toString("utf8"));
@@ -224,7 +232,7 @@ export async function buildServicePlugins({ check = false, bootstrapLegacy = fal
       }
     }
   }
-  return { marketplace_version: catalog.marketplace_version, plugins: catalog.services.length, upstream_plugins: upstreamCount, marketplace_entries: catalog.services.length + upstreamCount, unique_icons: catalog.services.length, generated_files: outputs.size, mcp_servers: catalog.services.length };
+  return { marketplace_version: catalog.marketplace_version, plugins: catalog.services.length, listed_nmking_plugins: listedCount, upstream_plugins: upstreamCount, marketplace_entries: listedCount + upstreamCount, unique_icons: catalog.services.length, generated_files: outputs.size, mcp_servers: catalog.services.length };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {

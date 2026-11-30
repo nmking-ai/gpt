@@ -32,6 +32,10 @@
 `--bootstrap-legacy` 只用於首次遷移時從舊整合包補齊尚不存在的服務文件，
 不是日常更新命令；已存在的個別文件不會被舊包覆寫。新增服務不需要改舊整合包。
 
+若經確認要改由同服務的上游外掛取代 NMKING 版本，在該服務加上 `superseded_by`，
+值應為已存在於 `catalog/openai-marketplaces.json` 的同名服務 ID。此設定只從最新市集
+清單下架 NMKING 項目，不刪原始包、不改既有版本或帳號授權。找不到指定上游時會停止建置。
+
 ## 登入與驗證界線
 
 目前的 13 項都附 `mcp.json` 及 `.mcp.json`。OpenAI portable 與 Codex 相容格式的
