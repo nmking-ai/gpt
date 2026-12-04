@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "marketplace_version": "0.5.0",
+  "marketplace_version": "0.5.1",
   "services": [
     { "id": "canva", "name": "Canva", "version": "0.2.0", "icon": "canva", "accent": "#007F8B", "superseded_by": "canva" },
     { "id": "github", "name": "GitHub", "version": "0.2.0", "icon": "github", "accent": "#181717", "superseded_by": "github" },
@@ -12,8 +12,8 @@
     { "id": "cloudflare", "name": "Cloudflare", "version": "0.2.0", "icon": "cloudflare", "accent": "#B4570A", "superseded_by": "cloudflare" },
     { "id": "colab", "name": "Google Colab", "version": "0.2.0", "icon": "googlecolab", "accent": "#8A5A00" },
     { "id": "google-classroom", "name": "Google Classroom", "version": "0.2.0", "icon": "googleclassroom", "accent": "#08783F" },
-    { "id": "google-drive", "name": "Google Drive", "version": "0.2.0", "icon": "googledrive", "accent": "#2568CB", "superseded_by": "google-drive" },
-    { "id": "google-calendar", "name": "Google Calendar", "version": "0.2.0", "icon": "googlecalendar", "accent": "#2568CB", "superseded_by": "google-calendar" },
-    { "id": "gmail", "name": "Gmail", "version": "0.2.0", "icon": "gmail", "accent": "#CA3024", "superseded_by": "gmail" }
+    { "id": "google-drive", "name": "Google Drive", "version": "0.2.0", "icon": "googledrive", "accent": "#2568CB", "prefer_local": true },
+    { "id": "google-calendar", "name": "Google Calendar", "version": "0.2.0", "icon": "googlecalendar", "accent": "#2568CB", "prefer_local": true },
+    { "id": "gmail", "name": "Gmail", "version": "0.2.0", "icon": "gmail", "accent": "#CA3024", "prefer_local": true }
   ]
 }

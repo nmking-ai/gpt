@@ -16,6 +16,7 @@ const catalog = await readCatalog();
 const services = catalog.services;
 const listedServices = services.filter((s) => s.superseded_by === undefined);
 const upstream = await readOpenAIMarketplace();
+const restoredGoogleIds = ["google-drive", "google-calendar", "gmail"];
 
 test("main marketplace exposes independently registered services, not the legacy aggregate", async () => {
   assert.equal(marketplace.name, "nmking-plugins");
@@ -32,8 +33,10 @@ test("main marketplace exposes independently registered services, not the legacy
 });
 
 test("the reviewed upstream references come first, with pinned sources and no implicit installation", () => {
-  assert.deepEqual(marketplace.plugins.slice(0, upstream.plugins.length), upstream.plugins);
-  assert.equal(marketplace.plugins.length, upstream.plugins.length + listedServices.length);
+  const listedUpstream = upstream.plugins.filter(({ name }) => !restoredGoogleIds.includes(name));
+  assert.equal(upstream.plugins.length - listedUpstream.length, restoredGoogleIds.length);
+  assert.deepEqual(marketplace.plugins.slice(0, listedUpstream.length), listedUpstream);
+  assert.equal(marketplace.plugins.length, listedUpstream.length + listedServices.length);
   assert.equal(new Set(marketplace.plugins.map(({ name }) => name)).size, marketplace.plugins.length);
   assert.ok(upstream.plugins.every(({ source, policy }) =>
     source.source !== "local" && source.sha.length === 40 && policy.installation === "AVAILABLE"));
@@ -52,14 +55,28 @@ test("the reviewed upstream references come first, with pinned sources and no im
 test("only reviewed same-service duplicates are delisted, and their packages remain on disk", async () => {
   const removed = services.filter((s) => s.superseded_by !== undefined);
   assert.deepEqual(removed.map((s) => s.id), [
-    "canva", "github", "notion", "vercel", "cloudflare", "google-drive", "google-calendar", "gmail",
+    "canva", "github", "notion", "vercel", "cloudflare",
   ]);
-  assert.deepEqual(listedServices.map((s) => s.id), ["padlet", "kahoot", "netlify", "colab", "google-classroom"]);
+  assert.deepEqual(listedServices.map((s) => s.id), [
+    "padlet", "kahoot", "netlify", "colab", "google-classroom", ...restoredGoogleIds,
+  ]);
   for (const s of removed) {
     assert.equal(s.superseded_by, s.id);
     assert.ok(marketplace.plugins.some(({ name }) => name === s.superseded_by));
     assert.ok(!marketplace.plugins.some(({ name }) => name === `nmking-${s.id}`));
     await access(new URL(`plugins/nmking-${s.id}/plugin.json`, root));
+  }
+});
+
+test("only the three restored Google services prefer their original Composio packages", async () => {
+  assert.deepEqual(services.filter((s) => s.prefer_local === true).map((s) => s.id), restoredGoogleIds);
+  for (const id of restoredGoogleIds) {
+    assert.ok(!marketplace.plugins.some(({ name }) => name === id));
+    assert.ok(marketplace.plugins.some(({ name }) => name === `nmking-${id}`));
+    const config = await json(`plugins/nmking-${id}/.mcp.json`);
+    const connection = config.mcpServers[`nmking-${id}`];
+    assert.equal(new URL(connection.url).hostname, "connect.composio.dev");
+    assert.deepEqual(Object.keys(connection).sort(), ["type", "url"]);
   }
 });
 
@@ -69,6 +86,19 @@ test("generation refuses to delist a different or missing upstream service", asy
   await assert.rejects(serviceOutputs({ catalog: changed }));
   changed.services.find((s) => s.id === "padlet").superseded_by = "padlet";
   await assert.rejects(serviceOutputs({ catalog: changed }), /Missing upstream replacement for padlet/);
+});
+
+test("generation rejects conflicting, invalid or unmatched local preferences", async () => {
+  const changed = structuredClone(catalog);
+  const gmail = changed.services.find((s) => s.id === "gmail");
+  gmail.superseded_by = "gmail";
+  await assert.rejects(serviceOutputs({ catalog: changed }), /Conflicting marketplace preferences for gmail/);
+  delete gmail.superseded_by;
+  gmail.prefer_local = false;
+  await assert.rejects(serviceOutputs({ catalog: changed }), /prefer_local must be true/);
+  gmail.prefer_local = true;
+  changed.services.find((s) => s.id === "padlet").prefer_local = true;
+  await assert.rejects(serviceOutputs({ catalog: changed }), /Missing upstream entry to hide for padlet/);
 });
 
 test("legacy aggregate manifests retain identity and presentation", () => {

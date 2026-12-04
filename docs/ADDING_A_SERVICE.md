@@ -36,6 +36,10 @@
 值應為已存在於 `catalog/openai-marketplaces.json` 的同名服務 ID。此設定只從最新市集
 清單下架 NMKING 項目，不刪原始包、不改既有版本或帳號授權。找不到指定上游時會停止建置。
 
+若應在 NMKING 市集使用原套件而非同服務的上游版本，移除 `superseded_by` 並設定
+`prefer_local: true`。建置只會隱藏現行清單中與服務 ID 完全相同的上游項目，不改固定上游來源清冊。
+兩種設定互斥；沒有同名上游項目時會停止建置。只改清單來源不需變更套件版本。
+
 ## 登入與驗證界線
 
 目前的 13 項都附 `mcp.json` 及 `.mcp.json`。OpenAI portable 與 Codex 相容格式的

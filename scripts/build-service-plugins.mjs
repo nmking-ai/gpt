@@ -111,12 +111,21 @@ export async function serviceOutputs({ bootstrapLegacy = false, catalog: selecte
   const catalog = selectedCatalog ?? await readCatalog();
   const upstream = await readOpenAIMarketplace();
   const upstreamNames = new Set(upstream.plugins.map(({ name }) => name));
+  const hiddenUpstreamNames = new Set();
   const listedServices = catalog.services.filter((service) => {
+    if (service.prefer_local !== undefined) {
+      assert.equal(service.prefer_local, true, "prefer_local must be true when set for " + service.id);
+      assert.equal(service.superseded_by, undefined, "Conflicting marketplace preferences for " + service.id);
+      assert.ok(upstreamNames.has(service.id), "Missing upstream entry to hide for " + service.id);
+      hiddenUpstreamNames.add(service.id);
+      return true;
+    }
     if (service.superseded_by === undefined) return true;
     assert.equal(service.superseded_by, service.id);
     assert.ok(upstreamNames.has(service.superseded_by), "Missing upstream replacement for " + service.id);
     return false;
   });
+  const listedUpstream = upstream.plugins.filter(({ name }) => !hiddenUpstreamNames.has(name));
   const connections = await readConnections();
   const icons = await json("catalog/icon-sources.json");
   const license = await readFile(new URL("third_party/simple-icons/LICENSE.md", root));
@@ -198,14 +207,14 @@ export async function serviceOutputs({ bootstrapLegacy = false, catalog: selecte
   outputs.set(".agents/plugins/marketplace.json", format({
     name: "nmking-plugins", interface: { displayName: "NMKING 外掛市集" },
     plugins: [
-      ...upstream.plugins,
+      ...listedUpstream,
       ...listedServices.map((service) => ({
         name: pluginName(service.id), source: { source: "local", path: `./${pluginPath(service.id).replace(/\/$/, "")}` },
         policy: { installation: "AVAILABLE", authentication: "ON_INSTALL" }, category: "Productivity",
       })),
     ],
   }));
-  return { catalog, outputs, upstreamCount: upstream.plugins.length, listedCount: listedServices.length };
+  return { catalog, outputs, upstreamCount: listedUpstream.length, listedCount: listedServices.length };
 }
 
 export async function buildServicePlugins({ check = false, bootstrapLegacy = false } = {}) {
