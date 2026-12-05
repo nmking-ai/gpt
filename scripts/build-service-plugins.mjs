@@ -111,18 +111,32 @@ export async function serviceOutputs({ bootstrapLegacy = false, catalog: selecte
   const catalog = selectedCatalog ?? await readCatalog();
   const upstream = await readOpenAIMarketplace();
   const upstreamNames = new Set(upstream.plugins.map(({ name }) => name));
-  const hiddenUpstreamNames = new Set();
+  const excludedUpstream = catalog.exclude_upstream === undefined ? [] : catalog.exclude_upstream;
+  assert.ok(Array.isArray(excludedUpstream), "exclude_upstream must be a list of upstream entry names");
+  const hiddenUpstreamNames = new Set(excludedUpstream);
+  assert.equal(hiddenUpstreamNames.size, excludedUpstream.length, "Duplicate excluded upstream entry");
+  for (const name of hiddenUpstreamNames) {
+    assert.ok(upstreamNames.has(name), "Missing upstream entry to exclude: " + name);
+  }
   const listedServices = catalog.services.filter((service) => {
+    if (service.listed !== undefined) {
+      assert.equal(service.listed, false, "listed must be false when set for " + service.id);
+      assert.equal(service.prefer_local, undefined, "Cannot prefer an unlisted service: " + service.id);
+      assert.equal(service.superseded_by, undefined, "Cannot replace an explicitly unlisted service: " + service.id);
+      return false;
+    }
     if (service.prefer_local !== undefined) {
       assert.equal(service.prefer_local, true, "prefer_local must be true when set for " + service.id);
       assert.equal(service.superseded_by, undefined, "Conflicting marketplace preferences for " + service.id);
       assert.ok(upstreamNames.has(service.id), "Missing upstream entry to hide for " + service.id);
+      assert.ok(!hiddenUpstreamNames.has(service.id), "Redundant upstream exclusion for " + service.id);
       hiddenUpstreamNames.add(service.id);
       return true;
     }
     if (service.superseded_by === undefined) return true;
     assert.equal(service.superseded_by, service.id);
     assert.ok(upstreamNames.has(service.superseded_by), "Missing upstream replacement for " + service.id);
+    assert.ok(!hiddenUpstreamNames.has(service.superseded_by), "Excluded upstream replacement for " + service.id);
     return false;
   });
   const listedUpstream = upstream.plugins.filter(({ name }) => !hiddenUpstreamNames.has(name));

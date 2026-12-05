@@ -3,6 +3,7 @@ import { access, lstat, readFile, readdir } from "node:fs/promises";
 import test from "node:test";
 import { assertPublicDocument, checkPackage, references, root, serviceIds } from "../scripts/sync-connect.mjs";
 import { readCatalog, readOpenAIMarketplace, serviceOutputs } from "../scripts/build-service-plugins.mjs";
+import { readConnections } from "../scripts/mcp-connections.mjs";
 
 const read = (path) => readFile(new URL(path, root), "utf8");
 const json = async (path) => JSON.parse(await read(path));
@@ -14,9 +15,10 @@ const compatibility = await json(directory + ".codex-plugin/plugin.json");
 const skill = await read(skillRoot + "SKILL.md");
 const catalog = await readCatalog();
 const services = catalog.services;
-const listedServices = services.filter((s) => s.superseded_by === undefined);
+const listedServices = services.filter((s) => s.superseded_by === undefined && s.listed !== false);
 const upstream = await readOpenAIMarketplace();
-const restoredGoogleIds = ["google-drive", "google-calendar", "gmail"];
+const keptGoogle = { "google-classroom": "google_classroom", "google-drive": "googledrive", gmail: "gmail" };
+const hiddenUpstreamGoogleIds = ["gmail", "google-calendar", "google-drive"];
 
 test("main marketplace exposes independently registered services, not the legacy aggregate", async () => {
   assert.equal(marketplace.name, "nmking-plugins");
@@ -33,8 +35,8 @@ test("main marketplace exposes independently registered services, not the legacy
 });
 
 test("the reviewed upstream references come first, with pinned sources and no implicit installation", () => {
-  const listedUpstream = upstream.plugins.filter(({ name }) => !restoredGoogleIds.includes(name));
-  assert.equal(upstream.plugins.length - listedUpstream.length, restoredGoogleIds.length);
+  const listedUpstream = upstream.plugins.filter(({ name }) => !hiddenUpstreamGoogleIds.includes(name));
+  assert.equal(upstream.plugins.length - listedUpstream.length, hiddenUpstreamGoogleIds.length);
   assert.deepEqual(marketplace.plugins.slice(0, listedUpstream.length), listedUpstream);
   assert.equal(marketplace.plugins.length, listedUpstream.length + listedServices.length);
   assert.equal(new Set(marketplace.plugins.map(({ name }) => name)).size, marketplace.plugins.length);
@@ -52,13 +54,13 @@ test("the reviewed upstream references come first, with pinned sources and no im
   assert.ok(marketplace.plugins.some(({ name }) => name === "vercel"));
 });
 
-test("only reviewed same-service duplicates are delisted, and their packages remain on disk", async () => {
+test("replaced and explicitly unlisted local packages remain on disk but do not appear in the market", async () => {
   const removed = services.filter((s) => s.superseded_by !== undefined);
   assert.deepEqual(removed.map((s) => s.id), [
     "canva", "github", "notion", "vercel", "cloudflare",
   ]);
   assert.deepEqual(listedServices.map((s) => s.id), [
-    "padlet", "kahoot", "netlify", "colab", "google-classroom", ...restoredGoogleIds,
+    "padlet", "kahoot", "netlify", ...Object.keys(keptGoogle),
   ]);
   for (const s of removed) {
     assert.equal(s.superseded_by, s.id);
@@ -66,18 +68,54 @@ test("only reviewed same-service duplicates are delisted, and their packages rem
     assert.ok(!marketplace.plugins.some(({ name }) => name === `nmking-${s.id}`));
     await access(new URL(`plugins/nmking-${s.id}/plugin.json`, root));
   }
+  const unlisted = services.filter((s) => s.listed === false).map((s) => s.id);
+  assert.deepEqual(unlisted, ["colab", "google-calendar"]);
+  for (const id of unlisted) {
+    assert.ok(!marketplace.plugins.some(({ name }) => name === `nmking-${id}` || name === id));
+    await access(new URL(`plugins/nmking-${id}/plugin.json`, root));
+  }
 });
 
-test("only the three restored Google services prefer their original Composio packages", async () => {
-  assert.deepEqual(services.filter((s) => s.prefer_local === true).map((s) => s.id), restoredGoogleIds);
-  for (const id of restoredGoogleIds) {
+test("only Gmail, Drive, Classroom are listed Google services, all with per-user Composio setup", async () => {
+  assert.deepEqual(catalog.exclude_upstream, ["google-calendar"]);
+  assert.deepEqual(services.filter((s) => s.prefer_local === true).map((s) => s.id), ["google-drive", "gmail"]);
+  assert.deepEqual(marketplace.plugins.map(({ name }) => name).filter((name) =>
+    /^(?:nmking-)?(?:google|gmail|colab|youtube|gemini|firebase|notebook-?lm)/.test(name)),
+  Object.keys(keptGoogle).map((id) => `nmking-${id}`));
+  const { services: profiles } = await readConnections();
+  for (const [id, toolkit] of Object.entries(keptGoogle)) {
     assert.ok(!marketplace.plugins.some(({ name }) => name === id));
     assert.ok(marketplace.plugins.some(({ name }) => name === `nmking-${id}`));
+    assert.equal(profiles[id].provider, "composio");
+    assert.equal(profiles[id].toolkit, toolkit);
+    assert.equal(profiles[id].authentication, "oauth_and_toolkit");
     const config = await json(`plugins/nmking-${id}/.mcp.json`);
     const connection = config.mcpServers[`nmking-${id}`];
     assert.equal(new URL(connection.url).hostname, "connect.composio.dev");
     assert.deepEqual(Object.keys(connection).sort(), ["type", "url"]);
   }
+});
+
+test("explicit exclusions must reference existing entries and cannot conflict with replacement rules", async () => {
+  for (const [exclude_upstream, expected] of [
+    ["google-calendar", /must be a list/],
+    [["google-calendar", "google-calendar"], /Duplicate excluded/],
+    [["made-up-entry"], /Missing upstream entry to exclude/],
+    [["gmail"], /Redundant upstream exclusion for gmail/],
+    [["github"], /Excluded upstream replacement for github/],
+  ]) {
+    await assert.rejects(serviceOutputs({ catalog: { ...catalog, exclude_upstream } }), expected);
+  }
+  const changed = structuredClone(catalog);
+  const calendar = changed.services.find((s) => s.id === "google-calendar");
+  calendar.prefer_local = true;
+  await assert.rejects(serviceOutputs({ catalog: changed }), /Cannot prefer an unlisted service/);
+  delete calendar.prefer_local;
+  calendar.superseded_by = "google-calendar";
+  await assert.rejects(serviceOutputs({ catalog: changed }), /Cannot replace an explicitly unlisted service/);
+  delete calendar.superseded_by;
+  calendar.listed = true;
+  await assert.rejects(serviceOutputs({ catalog: changed }), /listed must be false/);
 });
 
 test("generation refuses to delist a different or missing upstream service", async () => {

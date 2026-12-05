@@ -978,18 +978,6 @@
       "category": "Productivity"
     },
     {
-      "name": "nmking-colab",
-      "source": {
-        "source": "local",
-        "path": "./plugins/nmking-colab"
-      },
-      "policy": {
-        "installation": "AVAILABLE",
-        "authentication": "ON_INSTALL"
-      },
-      "category": "Productivity"
-    },
-    {
       "name": "nmking-google-classroom",
       "source": {
         "source": "local",
@@ -1006,18 +994,6 @@
       "source": {
         "source": "local",
         "path": "./plugins/nmking-google-drive"
-      },
-      "policy": {
-        "installation": "AVAILABLE",
-        "authentication": "ON_INSTALL"
-      },
-      "category": "Productivity"
-    },
-    {
-      "name": "nmking-google-calendar",
-      "source": {
-        "source": "local",
-        "path": "./plugins/nmking-google-calendar"
       },
       "policy": {
         "installation": "AVAILABLE",
