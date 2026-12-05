@@ -1,6 +1,6 @@
 {
   "name": "nmking-gmail",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "Independently installable Gmail MCP plugin with bundled server configuration and user-owned onboarding.",
   "author": {
     "name": "小霸王有限公司 / NMKING",
@@ -21,7 +21,7 @@
   "interface": {
     "displayName": "Gmail",
     "shortDescription": "Gmail MCP 外掛",
-    "longDescription": "NMKING 包裝的 Gmail MCP 外掛，內含真正的 MCP 伺服器宣告、獨立登入引導與操作 Skill。透過 Composio 第三方 MCP：先登入 Composio，再只授權 gmail。不是 Google 官方 MCP；不同服務的帳號和權限需分別確認。 安裝不代表已取得使用者授權或所有操作都已驗證；非服務供應商官方外掛。",
+    "longDescription": "NMKING 設計的 Gmail MCP 外掛，內含 MCP 伺服器宣告、獨立登入引導與操作 Skill。透過 Composio 第三方 MCP：先登入 Composio，再只授權 gmail。不同服務的帳號和權限需分別確認。",
     "developerName": "小霸王有限公司 / NMKING",
     "category": "Productivity",
     "capabilities": [

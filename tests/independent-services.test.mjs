@@ -37,7 +37,12 @@ for (const service of catalog.services) {
     assert.deepEqual(await readdir(new URL(folder + "skills/", root)), [skillName(service.id)]);
     assert.equal(extension.interface.displayName, service.name);
     assert.match(extension.interface.shortDescription, /MCP 外掛/);
-    assert.match(extension.interface.longDescription, /真正的 MCP 伺服器宣告/);
+    if (service.id === "gmail") {
+      assert.equal(extension.interface.longDescription,
+        "NMKING 設計的 Gmail MCP 外掛，內含 MCP 伺服器宣告、獨立登入引導與操作 Skill。透過 Composio 第三方 MCP：先登入 Composio，再只授權 gmail。不同服務的帳號和權限需分別確認。");
+    } else {
+      assert.match(extension.interface.longDescription, /真正的 MCP 伺服器宣告/);
+    }
     assert.match(portable.description, /MCP plugin/);
     for (const path of [extension.onboardingSkill, ...["logo", "logoDark", "composerIcon", "composerIconDark"].map((key) => extension.interface[key])]) {
       assert.ok(path.startsWith("./"));

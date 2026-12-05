@@ -17,7 +17,7 @@
 | 欄位 | 內容 |
 | --- | --- |
 | 來源 | `youjunjer/nmking-plugins` |
-| Git 參照 | `main`；固定版本可用 `v0.5.3` |
+| Git 參照 | `main`；固定版本可用 `v0.5.4` |
 | 稀疏路徑 | 留空 |
 
 加入後選擇 **NMKING 外掛市集**，只安裝需要的服務，再於該外掛選擇連接／登入。不要只取
@@ -38,7 +38,7 @@ codex mcp login nmking-padlet
 codex plugin marketplace upgrade nmking-plugins
 ```
 
-固定在舊版的 Git 參照需改成 `main` 或 `v0.5.3`，才會看到新版清單。更新市集不會自動安裝或解除
+固定在舊版的 Git 參照需改成 `main` 或 `v0.5.4`，才會看到新版清單。更新市集不會自動安裝或解除
 安裝外掛、更換登入身分、共用授權，或替換已安裝的包。可在外掛介面個別管理已安裝的服務。
 
 ## 官方清單項目
@@ -136,6 +136,7 @@ NMKING 自有指南由 NMKING 整理，非第三方服務供應商官方外掛�
 
 ## 版本紀錄
 
+- `0.5.4`：Gmail 套件 `0.2.2`，只簡化安裝畫面的說明。授權引導、MCP 設定與市集清單不變。
 - `0.5.3`：Gmail 套件 `0.2.1`，新增預設瀏覽器引導、既有授權沿用及唯讀身分驗證；
   不限制 Drive、Classroom、Gmail 的安裝順序，其他套件與市集清單不變。
 - `0.5.2`：Google 服務只保留 Gmail、Drive、Classroom，皆沿用 Composio；從本市集下架 Calendar、Colab，其他 66 項不變。

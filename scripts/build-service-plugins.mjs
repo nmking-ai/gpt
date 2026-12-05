@@ -26,6 +26,12 @@ export async function readCatalog() {
     assert.match(service.accent, /^#[0-9A-F]{6}$/);
     assert.ok(service.name && service.name.length <= 25);
     assert.doesNotMatch(service.name, /[\r\n<>]/);
+    if (service.install_description !== undefined) {
+      assert.equal(typeof service.install_description, "string");
+      assert.ok(service.install_description.length > 0);
+      assert.equal(service.install_description, service.install_description.trim());
+      assert.doesNotMatch(service.install_description, /[\r\n<>]/);
+    }
     if (service.superseded_by !== undefined) assert.equal(service.superseded_by, service.id);
   }
   return catalog;
@@ -177,7 +183,8 @@ export async function serviceOutputs({ bootstrapLegacy = false, catalog: selecte
     const ui = {
       displayName: service.name,
       shortDescription: `${service.name} MCP 外掛`,
-      longDescription: `NMKING 包裝的 ${service.name} MCP 外掛，內含真正的 MCP 伺服器宣告、獨立登入引導與操作 Skill。${authenticationSummary(connection)}${connection.note ?? ""} 安裝不代表已取得使用者授權或所有操作都已驗證；非服務供應商官方外掛。`,
+      longDescription: service.install_description ??
+        `NMKING 包裝的 ${service.name} MCP 外掛，內含真正的 MCP 伺服器宣告、獨立登入引導與操作 Skill。${authenticationSummary(connection)}${connection.note ?? ""} 安裝不代表已取得使用者授權或所有操作都已驗證；非服務供應商官方外掛。`,
       developerName: author.name, category: "Productivity", capabilities: ["MCP", "Account connection"],
       websiteURL: `https://ai.nmking.io/connect#${service.id}`,
       logo: imagePath, logoDark: imagePath, composerIcon: imagePath, composerIconDark: imagePath,
