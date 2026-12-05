@@ -17,7 +17,7 @@
 | 欄位 | 內容 |
 | --- | --- |
 | 來源 | `youjunjer/nmking-plugins` |
-| Git 參照 | `main`；固定版本可用 `v0.5.2` |
+| Git 參照 | `main`；固定版本可用 `v0.5.3` |
 | 稀疏路徑 | 留空 |
 
 加入後選擇 **NMKING 外掛市集**，只安裝需要的服務，再於該外掛選擇連接／登入。不要只取
@@ -38,7 +38,7 @@ codex mcp login nmking-padlet
 codex plugin marketplace upgrade nmking-plugins
 ```
 
-固定在舊版的 Git 參照需改成 `main` 或 `v0.5.2`，才會看到新版清單。更新市集不會自動安裝或解除
+固定在舊版的 Git 參照需改成 `main` 或 `v0.5.3`，才會看到新版清單。更新市集不會自動安裝或解除
 安裝外掛、更換登入身分、共用授權，或替換已安裝的包。可在外掛介面個別管理已安裝的服務。
 
 ## 官方清單項目
@@ -78,10 +78,14 @@ Google Calendar、Google Colab 不列在新版市集，匯入的 Gmail、Calenda
 
 > 完成 Padlet MCP 的登入連線。沿用正確帳號，先做唯讀確認；需要新增或擴大權限時，先讓我確認。
 
-Gmail、Google Drive、Google Classroom 沿用原本的 **Composio 第三方 MCP** 方案，
-不是 Google 官方 MCP，也不會沿用其他外掛的 Google 授權。三者使用 Composio 共用入口，
-市集下架其他服務不會限制共用入口能探索的工具。本次只更換市集清單，不更換既有授權或 MCP 端點，
-也不代表重新完成 Windows Gateway 模式下的 Google 授權或工具操作驗收。
+Gmail、Google Drive、Google Classroom 沿用 **Composio 第三方 MCP** 方案，不是 Google 官方 MCP。
+可按任意順序安裝。個別外掛先查同一 Composio 帳號下對應服務已有的授權，有相符的 ACTIVE 連線就沿用；
+先裝 Drive 不會替 Gmail 授權，Gmail 也不會重做 Drive 授權。若 Codex 要求登入 Gmail 的 MCP，
+沿用原本的 Composio 帳號，再由 Gmail 引導查現有 Gmail 授權。
+
+Gmail 新引導改用使用者自己的預設瀏覽器；不接管 Codex 原生連線按鈕。三者仍用原本的共用入口，
+市集下架其他服務不會限制共用入口能探索的工具。本版不更換授權或 MCP 端點，
+也不代表已重新完成 Windows 市集版的 Google OAuth 驗收。
 實際端點、傳輸與登入方式以各外掛的 `references/connection.json` 為準，
 不能把舊規格的安裝命令再加成重複的全域 MCP。
 
@@ -132,6 +136,8 @@ NMKING 自有指南由 NMKING 整理，非第三方服務供應商官方外掛�
 
 ## 版本紀錄
 
+- `0.5.3`：Gmail 套件 `0.2.1`，新增預設瀏覽器引導、既有授權沿用及唯讀身分驗證；
+  不限制 Drive、Classroom、Gmail 的安裝順序，其他套件與市集清單不變。
 - `0.5.2`：Google 服務只保留 Gmail、Drive、Classroom，皆沿用 Composio；從本市集下架 Calendar、Colab，其他 66 項不變。
 - `0.5.1`：恢復 NMKING Gmail、Google Calendar、Google Drive 原套件，並從本市集清單移除同服務的 3 個上游項目。保留 63 個上游及 8 個 NMKING 項目；Classroom、Colab 與其餘外掛不變。
 - `0.5.0`：從最新清單下架 8 個已有上游版本的 NMKING 重複項目，保留 66 個上游項目及 5 個 NMKING 項目。

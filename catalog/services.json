@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "marketplace_version": "0.5.2",
+  "marketplace_version": "0.5.3",
   "exclude_upstream": ["google-calendar"],
   "services": [
     { "id": "canva", "name": "Canva", "version": "0.2.0", "icon": "canva", "accent": "#007F8B", "superseded_by": "canva" },
@@ -15,6 +15,6 @@
     { "id": "google-classroom", "name": "Google Classroom", "version": "0.2.0", "icon": "googleclassroom", "accent": "#08783F" },
     { "id": "google-drive", "name": "Google Drive", "version": "0.2.0", "icon": "googledrive", "accent": "#2568CB", "prefer_local": true },
     { "id": "google-calendar", "name": "Google Calendar", "version": "0.2.0", "icon": "googlecalendar", "accent": "#2568CB", "listed": false },
-    { "id": "gmail", "name": "Gmail", "version": "0.2.0", "icon": "gmail", "accent": "#CA3024", "prefer_local": true }
+    { "id": "gmail", "name": "Gmail", "version": "0.2.1", "icon": "gmail", "accent": "#CA3024", "prefer_local": true }
   ]
 }
