@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "marketplace_version": "0.5.4",
+  "marketplace_version": "0.5.5",
   "exclude_upstream": ["google-calendar"],
   "services": [
     { "id": "canva", "name": "Canva", "version": "0.2.0", "icon": "canva", "accent": "#007F8B", "superseded_by": "canva" },
@@ -12,9 +12,9 @@
     { "id": "netlify", "name": "Netlify", "version": "0.2.0", "icon": "netlify", "accent": "#007F76" },
     { "id": "cloudflare", "name": "Cloudflare", "version": "0.2.0", "icon": "cloudflare", "accent": "#B4570A", "superseded_by": "cloudflare" },
     { "id": "colab", "name": "Google Colab", "version": "0.2.0", "icon": "googlecolab", "accent": "#8A5A00", "listed": false },
-    { "id": "google-classroom", "name": "Google Classroom", "version": "0.2.0", "icon": "googleclassroom", "accent": "#08783F" },
-    { "id": "google-drive", "name": "Google Drive", "version": "0.2.0", "icon": "googledrive", "accent": "#2568CB", "prefer_local": true },
+    { "id": "google-classroom", "name": "Google Classroom", "version": "0.2.1", "icon": "googleclassroom", "accent": "#08783F" },
+    { "id": "google-drive", "name": "Google Drive", "version": "0.2.1", "icon": "googledrive", "accent": "#2568CB", "prefer_local": true },
     { "id": "google-calendar", "name": "Google Calendar", "version": "0.2.0", "icon": "googlecalendar", "accent": "#2568CB", "listed": false },
-    { "id": "gmail", "name": "Gmail", "version": "0.2.2", "icon": "gmail", "accent": "#CA3024", "prefer_local": true, "install_description": "NMKING 設計的 Gmail MCP 外掛，內含 MCP 伺服器宣告、獨立登入引導與操作 Skill。透過 Composio 第三方 MCP：先登入 Composio，再只授權 gmail。不同服務的帳號和權限需分別確認。" }
+    { "id": "gmail", "name": "Gmail", "version": "0.2.3", "icon": "gmail", "accent": "#CA3024", "prefer_local": true, "install_description": "NMKING 設計的 Gmail MCP 外掛，內含 MCP 伺服器宣告、獨立登入引導與操作 Skill。透過 Composio 第三方 MCP：先登入 Composio，再只授權 gmail。不同服務的帳號和權限需分別確認。" }
   ]
 }

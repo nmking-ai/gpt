@@ -1,6 +1,6 @@
 {
   "name": "nmking-google-drive",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Independently installable Google Drive MCP plugin with bundled server configuration and user-owned onboarding.",
   "author": {
     "name": "小霸王有限公司 / NMKING",

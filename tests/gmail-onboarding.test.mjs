@@ -27,8 +27,8 @@ test("Gmail's MCP login keeps valid credentials and fails closed when Windows ca
   assert.match(login, /相同設定.*本機終端機.*codex mcp login nmking-gmail.*開啟預設瀏覽器/);
   assert.match(login, /--no-browser.*只能貼回本機 CLI 的隱藏輸入，不可貼進對話/);
   assert.match(login, /Windows 市集版.*停止登入.*Codex 內建瀏覽器.*另加全域 MCP 作替代/);
-  assert.match(authorize, /若目前執行環境提供.*開預設瀏覽器.*否則僅提供目前使用者複製原網址/);
-  assert.match(authorize, /不要當成可能進入內嵌分頁的可點擊連結/);
+  assert.match(authorize, /請複製網址到瀏覽器中完成授權（請用你自己的預設瀏覽器，不要直接在 Codex 內點開）/);
+  assert.match(authorize, /不開啟或改寫網址，不拼接到 shell 指令/);
 });
 
 test("existing ACTIVE Gmail is reused; multiple accounts require choice before use", () => {
@@ -56,7 +56,9 @@ test("pending, expired, cancelled, and unknown authorization outcomes remain sep
   assert.match(status, /已確認過期或 FAILED.*使用者選擇是否重試/);
   assert.match(status, /取消則停止本次 Gmail 流程，保留原有 MCP 登入和其他授權，不自動重試/);
   assert.match(authorize, /明確同意後再查一次 Gmail 連線.*才依實際 schema 呼叫一次.*add.*只含/);
-  assert.match(resume, /COMPOSIO_WAIT_FOR_CONNECTIONS.*再次呼叫.*COMPOSIO_MANAGE_CONNECTIONS.*list.*確認本次連線.*ACCOUNT_ID.*ACTIVE/);
+  assert.match(resume, /收到使用者回覆「已完成」後，下一輪先用.*COMPOSIO_MANAGE_CONNECTIONS.*list.*gmail/);
+  assert.doesNotMatch(resume, /COMPOSIO_WAIT_FOR_CONNECTIONS/);
+  assert.match(resume, /核對本次選定的.*ACCOUNT_ID.*確為 ACTIVE/);
   assert.match(resume, /確認網址過期，重試前重新查清單，使用者確認後只重做步驟 3 的 Gmail 授權，不重作 Composio MCP 登入/);
   assert.match(resume, /不拿其他既有 ACTIVE 帳號頂替/);
 });

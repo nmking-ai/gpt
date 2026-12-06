@@ -1,9 +1,9 @@
 // Build-time text: the installed plugin stays a Skill + the existing remote MCP.
+import { googleAuthorizationReply, googleStatusQuery, resumeGoogleAuthorization } from "./google-authorization-handoff.mjs";
+
 export const gmailReadmeText = "先裝 Drive 或先裝 Gmail 都可以。已登入此 MCP 或已授權 Gmail 時先沿用，不必重做；先前只授權 Drive 不代表 Gmail 已授權。需要登入或授權時，依設定引導在自己的預設瀏覽器完成，不從 Codex 內建瀏覽器開啟。";
 
 export const gmailConnectionHint = "先檢查現有登入與授權。此引導只使用使用者電腦的預設瀏覽器；不透過 Codex 內建瀏覽器，也不接管 Codex 原生連線按鈕。";
-
-export const gmailConsentBoundary = "密碼、驗證碼與 Passkey 只由使用者在服務的外部瀏覽器輸入。不得讀取、索取或回傳 Token、secret 或含授權碼的 OAuth 回呼網址；初始 Gmail 授權連結只可提供給目前使用者作本次開啟，不另存、記錄或分享。";
 
 export const gmailOnboardingSteps = `### 1. 先檢查 Composio 登入
 
@@ -17,11 +17,11 @@ export const gmailOnboardingSteps = `### 1. 先檢查 Composio 登入
 
 ### 2. 只查 Gmail，先沿用現有授權
 
-用該 MCP 的實際 schema。第一個 Composio meta-tool 用 \`COMPOSIO_SEARCH_TOOLS\`，查詢語意只限「確認 Gmail 連線與唯讀帳號驗證工具」。接著呼叫 \`COMPOSIO_MANAGE_CONNECTIONS\` 的 \`list\`，只查 toolkit \`gmail\`。即使共用入口列出其他工具，也忽略；不要替其他 toolkit 開授權。
+用該 MCP 的實際 schema。第一個 Composio meta-tool 用 \`COMPOSIO_SEARCH_TOOLS\`，查詢語意只限「確認 Gmail 連線與唯讀帳號驗證工具」。接著呼叫 \`COMPOSIO_MANAGE_CONNECTIONS\` 的 \`list\`，只查 toolkit \`gmail\`。${googleStatusQuery} 即使共用入口列出其他工具，也忽略；不要替其他 toolkit 開授權。
 
 - **一個相符的 ACTIVE 帳號**：沿用，直接到步驟 5，不要求再次授權。若使用者指定信箱而連線身分不明，先以唯讀驗證核對；不同信箱就停止並請使用者選擇，不擅自切換或新增。
 - **多個 ACTIVE 帳號**：請使用者選擇本次要驗證的帳號。確認前不新增、不替使用者做選擇、不執行 Gmail 工具。
-- **本次連線為 initiated／pending**：保留現有嘗試，等待使用者完成後到步驟 4；只沿用仍有效的本次連結。狀態不明、等待逾時或清單未讀取成功，不等於沒有連線；先重查，不重送新增。
+- **本次連線為 initiated／pending**：保留現有嘗試。若有仍有效的本次連結，按步驟 3 的固定回覆格式提示；不再新增。等待使用者完成後到步驟 4。狀態不明、等待逾時或清單未讀取成功，不等於沒有連線；先重查，不重送新增。
 - **沒有可用或待完成的 Gmail 連線**：才到步驟 3。已確認過期或 FAILED 時，說明原因，等使用者選擇是否重試；取消則停止本次 Gmail 流程，保留原有 MCP 登入和其他授權，不自動重試。
 
 ### 3. 單次同意後，在預設瀏覽器授權 Gmail
@@ -30,11 +30,11 @@ export const gmailOnboardingSteps = `### 1. 先檢查 Composio 登入
 
 明確同意後再查一次 Gmail 連線，避免重複建立；若仍無可用或待完成連線，才依實際 schema 呼叫一次 \`COMPOSIO_MANAGE_CONNECTIONS\` 的 \`add\`，只含 \`gmail\`，不擴大範圍。保留本次嘗試與回傳的帳號識別（如果有），不要持久保存完整授權網址、回呼、Token 或 secret。
 
-對本次 Gmail 回傳的 \`redirect_url\`，核對是 Composio 的 HTTPS 授權頁（\`connect.composio.dev\` 或 \`app.composio.dev\` 的 \`/link/\`，不可有網址帳密或自訂連接埠）；不自行改寫。若目前執行環境提供**已知會在使用者電腦上開預設瀏覽器**的操作，就用它開啟；否則僅提供目前使用者複製原網址到自己預設瀏覽器的文字備援，**不要當成可能進入內嵌分頁的可點擊連結**。不拼接網址成 shell 指令，也不使用 Codex 內建瀏覽器、內嵌分頁或自動操作登入、帳號選擇及 Google 同意畫面。
+${googleAuthorizationReply("Gmail")}
 
 ### 4. 回到原流程，重新查證狀態
 
-使用者在外部瀏覽器完成後，接續原流程，不再要求相同的同意。若當前 schema 提供 \`COMPOSIO_WAIT_FOR_CONNECTIONS\`，只等待 \`gmail\`；若沒有，直接查 Gmail 清單。等待結果不是授權證明；無論是否有等待工具，都要再次呼叫 \`COMPOSIO_MANAGE_CONNECTIONS\` 的 \`list\`，確認本次連線的 \`ACCOUNT_ID\` 已為 ACTIVE，再往下。若新增時未提供 ID，重新列出並核對這次授權的帳號；不明確時請使用者選擇，不拿其他既有 ACTIVE 帳號頂替。
+${resumeGoogleAuthorization("gmail")}
 
 仍在等待時就回報未完成，不反覆輪詢或重建。若確認網址過期，重試前重新查清單，使用者確認後只重做步驟 3 的 Gmail 授權，不重作 Composio MCP 登入。若 401，指出是哪一段需要重新驗證；若 403，指出是權限不足，不偷換另一個帳號。取消時保留有效的 MCP 和其他既有授權。
 
