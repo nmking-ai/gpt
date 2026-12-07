@@ -195,7 +195,7 @@ export async function serviceOutputs({ bootstrapLegacy = false, catalog: selecte
       name: pluginName(service.id), version: service.version,
       description: `Independently installable ${service.name} MCP plugin with bundled server configuration and user-owned onboarding.`,
       author, homepage: `https://ai.nmking.io/connect#${service.id}`,
-      repository: "https://github.com/youjunjer/plugin",
+      repository: "https://github.com/nmking-ai/plugin",
       keywords: ["nmking", "mcp", "account-connection", service.id],
     };
     outputs.set(folder + "plugin.json", format({
