@@ -1,9 +1,8 @@
 // Build-time text: the installed plugin stays a Skill + the existing remote MCP.
-import { googleAuthorizationReply, googleStatusQuery, resumeGoogleAuthorization } from "./google-authorization-handoff.mjs";
+import { googleAuthorizationReply, googleMcpLogin, googleStatusQuery, resumeGoogleAuthorization } from "./google-authorization-handoff.mjs";
 
-export const gmailReadmeText = "先裝 Drive 或先裝 Gmail 都可以。已登入此 MCP 或已授權 Gmail 時先沿用，不必重做；先前只授權 Drive 不代表 Gmail 已授權。需要登入或授權時，依設定引導在自己的預設瀏覽器完成，不從 Codex 內建瀏覽器開啟。";
+export const gmailReadmeText = "先裝 Drive 或先裝 Gmail 都可以。已登入此 MCP 或已授權 Gmail 時先沿用，不必重做；先前只授權 Drive 不代表 Gmail 已授權。需要登入 Composio 時，依 Codex 外掛的連線提示操作。收到 Gmail 授權網址後，請複製到自己的預設瀏覽器，完成後回覆「已完成」。";
 
-export const gmailConnectionHint = "先檢查現有登入與授權。此引導只使用使用者電腦的預設瀏覽器；不透過 Codex 內建瀏覽器，也不接管 Codex 原生連線按鈕。";
 
 export const gmailOnboardingSteps = `### 1. 先檢查 Composio 登入
 
@@ -11,9 +10,7 @@ export const gmailOnboardingSteps = `### 1. 先檢查 Composio 登入
 
 先裝 Drive 或 Classroom、再裝 Gmail 也可以，不限制安裝順序。不要把其他外掛的登入狀態當成 \`nmking-gmail\` 的登入狀態，也不複製它們的憑證或要求重新授權它們。若 Gmail 的 MCP 需要登入，請使用者沿用原本的 Composio 帳號；登入後先查本帳號的 Gmail 連線，有相符的 ACTIVE 就沿用。Drive、Classroom 的授權不能代替 Gmail；沒有 Gmail 授權才請使用者確認是否新增 Gmail。
 
-- 已確認本機 CLI 可用、能找到 \`nmking-gmail\`、且與桌面外掛使用相同設定時，請使用者在本機終端機執行 \`codex mcp login nmking-gmail\`，由 CLI 請作業系統開啟預設瀏覽器。若 CLI 未自動開啟，請使用者從終端機複製初始授權網址到自己的預設瀏覽器，不在對話中點開。
-- 若目前 CLI 支援 \`--no-browser\`，使用者也可自行在本機終端機執行 \`codex mcp login nmking-gmail --no-browser\`。把初始授權網址複製到預設瀏覽器；若終端機提示回呼，回呼網址只能貼回本機 CLI 的隱藏輸入，不可貼進對話。
-- Windows 市集版若找不到 CLI、設定檔不一致、或無法確認原生按鈕會開外部瀏覽器，停止登入並回報目前限制。不要嘗試未驗證的按鈕、遠端主機、Codex 內建瀏覽器或另加全域 MCP 作替代。登入完成後重新確認此外掛的 MCP 狀態。
+${googleMcpLogin("Gmail")}
 
 ### 2. 只查 Gmail，先沿用現有授權
 

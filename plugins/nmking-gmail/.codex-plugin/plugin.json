@@ -1,6 +1,6 @@
 {
   "name": "nmking-gmail",
-  "version": "0.2.3",
+  "version": "0.2.4",
   "description": "Independently installable Gmail MCP plugin with bundled server configuration and user-owned onboarding.",
   "author": {
     "name": "小霸王有限公司 / NMKING",

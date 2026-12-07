@@ -6,13 +6,11 @@ NMKING 包裝的獨立 MCP 外掛，內含可被 Codex 載入的真正 MCP 伺�
 
 透過 Composio 第三方 MCP：先登入 Composio，再只授權 google_classroom。不是 Google 官方 MCP；不同服務的帳號和權限需分別確認。
 
-安裝後先連接 Composio，再讓 Codex 完成 google_classroom 的帳號授權。這是兩個獨立步驟；只有 Composio 登入不代表服務已可用。
+如需登入 Composio，依此外掛的連線提示操作。收到 Google Classroom 的授權網址後，請複製到自己的預設瀏覽器，完成後回覆「已完成」。這是兩個獨立步驟。
 
 
 
-```sh
-codex plugin add nmking-google-classroom@nmking-plugins
-```
+在 Codex 桌面版開啟「外掛程式」，從 NMKING 外掛市集選擇 Google Classroom 安裝。
 
 安裝後可要求 Codex：「完成 Google Classroom MCP 的連線，先核對帳號並做唯讀確認。」不需要另外手動新增全域 MCP。
 

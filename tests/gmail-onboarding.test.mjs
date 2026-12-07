@@ -18,15 +18,13 @@ test("Gmail ships the Gmail-specific instructions with the existing MCP alias an
   assert.equal(steps.length, 5);
   assert.equal(profiles.gmail.server, "nmking-gmail");
   assert.equal(profiles.gmail.url, "https://connect.composio.dev/mcp");
-  assert.match(gmail, /不接管 Codex 原生連線按鈕/);
-  assert.doesNotMatch(gmail, /可在此外掛介面啟動登入|cua\.createBrowserTab/);
+  assert.doesNotMatch(gmail, /codex mcp (?:login|add)|--no-browser|cua\.createBrowserTab/);
 });
 
-test("Gmail's MCP login keeps valid credentials and fails closed when Windows cannot use a verified launcher", () => {
+test("Gmail keeps an existing MCP login and routes a missing login through the desktop UI", () => {
   assert.match(login, /現有登入有效，直接沿用，不重新登入或登出/);
-  assert.match(login, /相同設定.*本機終端機.*codex mcp login nmking-gmail.*開啟預設瀏覽器/);
-  assert.match(login, /--no-browser.*只能貼回本機 CLI 的隱藏輸入，不可貼進對話/);
-  assert.match(login, /Windows 市集版.*停止登入.*Codex 內建瀏覽器.*另加全域 MCP 作替代/);
+  assert.match(login, /若拿不到本次初始網址.*Codex 桌面版.*Gmail.*「連線／登入」提示/);
+  assert.match(login, /不要求使用者開啟 PowerShell 或終端機、執行命令、另加全域 MCP/);
   assert.match(authorize, /請複製網址到瀏覽器中完成授權（請用你自己的預設瀏覽器，不要直接在 Codex 內點開）/);
   assert.match(authorize, /不開啟或改寫網址，不拼接到 shell 指令/);
 });
@@ -56,7 +54,7 @@ test("pending, expired, cancelled, and unknown authorization outcomes remain sep
   assert.match(status, /已確認過期或 FAILED.*使用者選擇是否重試/);
   assert.match(status, /取消則停止本次 Gmail 流程，保留原有 MCP 登入和其他授權，不自動重試/);
   assert.match(authorize, /明確同意後再查一次 Gmail 連線.*才依實際 schema 呼叫一次.*add.*只含/);
-  assert.match(resume, /收到使用者回覆「已完成」後，下一輪先用.*COMPOSIO_MANAGE_CONNECTIONS.*list.*gmail/);
+  assert.match(resume, /收到使用者回覆「已完成」或「繼續認證」後，下一輪先用.*COMPOSIO_MANAGE_CONNECTIONS.*list.*gmail/);
   assert.doesNotMatch(resume, /COMPOSIO_WAIT_FOR_CONNECTIONS/);
   assert.match(resume, /核對本次選定的.*ACCOUNT_ID.*確為 ACTIVE/);
   assert.match(resume, /確認網址過期，重試前重新查清單，使用者確認後只重做步驟 3 的 Gmail 授權，不重作 Composio MCP 登入/);

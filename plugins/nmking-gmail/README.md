@@ -6,13 +6,11 @@ NMKING 包裝的獨立 MCP 外掛，內含可被 Codex 載入的真正 MCP 伺�
 
 透過 Composio 第三方 MCP：先登入 Composio，再只授權 gmail。不是 Google 官方 MCP；不同服務的帳號和權限需分別確認。
 
-先裝 Drive 或先裝 Gmail 都可以。已登入此 MCP 或已授權 Gmail 時先沿用，不必重做；先前只授權 Drive 不代表 Gmail 已授權。需要登入或授權時，依設定引導在自己的預設瀏覽器完成，不從 Codex 內建瀏覽器開啟。
+先裝 Drive 或先裝 Gmail 都可以。已登入此 MCP 或已授權 Gmail 時先沿用，不必重做；先前只授權 Drive 不代表 Gmail 已授權。需要登入 Composio 時，依 Codex 外掛的連線提示操作。收到 Gmail 授權網址後，請複製到自己的預設瀏覽器，完成後回覆「已完成」。
 
 
 
-```sh
-codex plugin add nmking-gmail@nmking-plugins
-```
+在 Codex 桌面版開啟「外掛程式」，從 NMKING 外掛市集選擇 Gmail 安裝。
 
 安裝後可要求 Codex：「完成 Gmail MCP 的連線，先核對帳號並做唯讀確認。」不需要另外手動新增全域 MCP。
 

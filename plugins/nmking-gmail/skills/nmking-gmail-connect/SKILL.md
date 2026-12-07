@@ -5,14 +5,12 @@ description: "Onboard and use the bundled Gmail MCP server. Complete this plugin
 
 # Gmail MCP
 
-此外掛包含真正的 MCP 宣告。優先使用此外掛提供的獨立 MCP 識別名稱 `nmking-gmail`，不重複執行 codex mcp add、不覆寫使用者的全域設定，也不改用內建連接器或 CLI 後宣稱 MCP 成功。
+此外掛包含真正的 MCP 宣告。優先使用此外掛提供的獨立 MCP 識別名稱 `nmking-gmail`，不新增全域 MCP、不覆寫既有設定，也不以其他連接器代替此外掛。
 
 ## 現行連線
 
 先讀 [connection.json](references/connection.json)，這是本版實際端點、傳輸與登入方式。
 透過 Composio 第三方 MCP：先登入 Composio，再只授權 gmail。不是 Google 官方 MCP；不同服務的帳號和權限需分別確認。
-
-先檢查現有登入與授權。此引導只使用使用者電腦的預設瀏覽器；不透過 Codex 內建瀏覽器，也不接管 Codex 原生連線按鈕。
 
 ## 安裝後登入與查證
 
@@ -22,9 +20,13 @@ description: "Onboard and use the bundled Gmail MCP server. Complete this plugin
 
 先裝 Drive 或 Classroom、再裝 Gmail 也可以，不限制安裝順序。不要把其他外掛的登入狀態當成 `nmking-gmail` 的登入狀態，也不複製它們的憑證或要求重新授權它們。若 Gmail 的 MCP 需要登入，請使用者沿用原本的 Composio 帳號；登入後先查本帳號的 Gmail 連線，有相符的 ACTIVE 就沿用。Drive、Classroom 的授權不能代替 Gmail；沒有 Gmail 授權才請使用者確認是否新增 Gmail。
 
-- 已確認本機 CLI 可用、能找到 `nmking-gmail`、且與桌面外掛使用相同設定時，請使用者在本機終端機執行 `codex mcp login nmking-gmail`，由 CLI 請作業系統開啟預設瀏覽器。若 CLI 未自動開啟，請使用者從終端機複製初始授權網址到自己的預設瀏覽器，不在對話中點開。
-- 若目前 CLI 支援 `--no-browser`，使用者也可自行在本機終端機執行 `codex mcp login nmking-gmail --no-browser`。把初始授權網址複製到預設瀏覽器；若終端機提示回呼，回呼網址只能貼回本機 CLI 的隱藏輸入，不可貼進對話。
-- Windows 市集版若找不到 CLI、設定檔不一致、或無法確認原生按鈕會開外部瀏覽器，停止登入並回報目前限制。不要嘗試未驗證的按鈕、遠端主機、Codex 內建瀏覽器或另加全域 MCP 作替代。登入完成後重新確認此外掛的 MCP 狀態。
+若此外掛已登入且工具可用，沿用現有連線。若只是沒有載入工具，先確認此外掛已啟用，必要時開啟新對話；不能從缺工具推斷尚未登入或未授權 Gmail。
+
+確認需要登入 Composio 時，只有 Codex 原生登入流程確實提供可交接給本輪使用者、屬於此外掛本次登入的有效初始授權網址，才在一般助手回覆單獨貼上經核對的完整 HTTPS 網址，請使用者「複製網址到自己的預設瀏覽器中完成登入，完成後回覆『已完成』」。不要貼 OAuth 回呼網址，也不要用 Google 服務的授權網址代替這個登入網址。
+
+若拿不到本次初始網址，請使用者在 Codex 桌面版的「外掛程式」找到 Gmail，依此外掛顯示的「連線／登入」提示開始，使用畫面提供的外部瀏覽器選項或複製初始網址，在自己的瀏覽器完成後回覆「已完成」。若畫面沒有登入入口，或沒有外部瀏覽器選項也拿不到網址，只說明目前限制、請使用者提供畫面；不猜網址，不把入口指向通用登入頁。
+
+不要求使用者開啟 PowerShell 或終端機、執行命令、另加全域 MCP 或貼回瀏覽器回呼網址。告訴使用者之後也可回覆「繼續認證」接續本次流程。收到「已完成」或「繼續認證」後，先確認此外掛的 Composio MCP 已可用，再只查 Gmail 的授權狀態；若仍未登入，就沿用有效的本次登入入口，不把任何回覆當成已登入或同意重新授權。不要在 MCP 未連上時呼叫 Google 授權工具。
 
 ### 2. 只查 Gmail，先沿用現有授權
 
@@ -49,13 +51,13 @@ description: "Onboard and use the bundled Gmail MCP server. Complete this plugin
 >
 > ［本次 Gmail 授權的完整網址，單獨一行］
 >
-> 此連結限時有效。完成後請回覆「已完成」。
+> 此連結限時有效。完成後請回覆「已完成」；想接續先前流程，可回覆「繼續認證」。
 
 送出等待授權的回覆後結束本輪；不要輪詢、呼叫等待工具或執行服務工具，也不要自動操作瀏覽器。等使用者回覆後再查狀態；本輪結束不代表授權完成。
 
 ### 4. 回到原流程，重新查證狀態
 
-收到使用者回覆「已完成」後，下一輪先用 `COMPOSIO_MANAGE_CONNECTIONS` 的唯讀 `list` 查 toolkit `gmail`，不先輪詢或新增。先確認實際工具 schema 提供唯讀的 list 或等效的純查詢。若該版本只能查詢兼建立連線、沒有可確認的唯讀模式，停止並說明，不能拿預設操作或 add 代替查詢。
+收到使用者回覆「已完成」或「繼續認證」後，下一輪先用 `COMPOSIO_MANAGE_CONNECTIONS` 的唯讀 `list` 查 toolkit `gmail`，不先輪詢或新增。「繼續認證」只表示接續並查狀態，不代表已授權或同意重新授權。先確認實際工具 schema 提供唯讀的 list 或等效的純查詢。若該版本只能查詢兼建立連線、沒有可確認的唯讀模式，停止並說明，不能拿預設操作或 add 代替查詢。
 
 - 本次連線仍為 INITIATED／pending：回報仍在等授權，讓使用者完成後再回覆。只沿用已知仍有效的原連結，不重送新增。
 - FAILED／確認過期：說明原因，重新查狀態並取得使用者明確同意後才重新授權。查詢失敗、沒有列出本次連線或使用者取消，都不自動新增。
@@ -77,7 +79,7 @@ description: "Onboard and use the bundled Gmail MCP server. Complete this plugin
 - 安裝只加入此外掛的 MCP，不自動替使用者確認 OAuth 同意、購買方案、啟用 GCP 或建立計費資源。新增／擴大權限仍須當次確認。
 - OAuth 成功、工具清單或唯讀只代表各自階段，不是完整操作通過。寫入、刪除、部署與費用依本次任務授權，完整測試前先確認新建測試資料及清理範圍。
 - 執行前讀目前工具清單與完整 schema；401／403／缺工具／帳號不符時停止該步並回報，不盲目重試或以另一方案補做。寫入結果不明先讀回，避免重複建立。
-- [service.md](references/service.md) 與同目錄 service.json 保留舊版公開規格、CLI 選項及歷史測試結果。它們不是本版登入結果；若歷史端點或安裝命令與 connection.json 不同，以現行連線檔和已捆綁 MCP 為準，不照舊命令重複加伺服器。
+- [歷史規格與測試](references/service.md)只供查考。登入與授權一律依上面的流程，不從舊規格抽取指令當作備援。
 - 保留原 test_result 日期與限制，依 report_contract 分別回報驗證結果及剩餘物件。不把 MCP 設定、套件安裝或原個人連線的測試誤稱為本外掛已通過帳號操作。
 
 此套件由 NMKING 包裝，非服務供應商官方外掛；不代表 NMKING Chat 已完成相同整合。

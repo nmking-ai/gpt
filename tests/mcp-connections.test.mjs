@@ -52,7 +52,7 @@ test("Composio aliases are independent while consent is scoped to the selected t
     assert.match(skill, /不要替其他 toolkit 開授權/);
     assert.match(skill, /ACTIVE/);
     assert.match(skill, /ACCOUNT_ID/);
-    assert.match(skill, /不重複執行 codex mcp add/);
+    assert.match(skill, /不新增全域 MCP|不重複執行 codex mcp add/);
   }
 });
 

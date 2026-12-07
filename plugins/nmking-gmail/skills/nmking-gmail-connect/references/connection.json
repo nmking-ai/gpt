@@ -2,7 +2,7 @@
   "schema_version": 1,
   "service_id": "gmail",
   "plugin_name": "nmking-gmail",
-  "plugin_version": "0.2.3",
+  "plugin_version": "0.2.4",
   "checked_on": "2026-11-18",
   "server": "nmking-gmail",
   "provider": "composio",
