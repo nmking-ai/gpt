@@ -4,4 +4,4 @@ interface:
   icon_small: "./assets/icon.svg"
   icon_large: "./assets/icon.svg"
   brand_color: "#CA3024"
-  default_prompt: "使用 $nmking-gmail-connect 完成 Gmail MCP 登入連線，先核對帳號並做唯讀確認。"
+  default_prompt: "使用 $nmking-gmail-connect：開始試用 Gmail（我同意透過 Composio 啟動此服務的 Google 授權）"

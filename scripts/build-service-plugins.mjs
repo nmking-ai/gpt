@@ -4,6 +4,7 @@ import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { assertPublicDocument, references, root, sha256 } from "./sync-connect.mjs";
 import { authenticationSummary, mcpConfigurations, onboardingMarkdown, pluginReadme, readConnections } from "./mcp-connections.mjs";
+import { googleTrialPrompt, googleTrialServices } from "./google-authorization-handoff.mjs";
 
 const read = (path) => readFile(new URL(path, root), "utf8");
 const json = async (path) => JSON.parse(await read(path));
@@ -180,6 +181,11 @@ export async function serviceOutputs({ bootstrapLegacy = false, catalog: selecte
     const image = serviceIcon(service, icon);
     const imagePath = `./skills/${skillName(service.id)}/assets/icon.svg`;
     const onboardingSkill = `./skills/${skillName(service.id)}/SKILL.md`;
+    const googleTrial = googleTrialServices.has(service.id) && connection.provider === "composio";
+    const trialPrompt = googleTrial ? googleTrialPrompt(service.name) : undefined;
+    const skillDefaultPrompt = trialPrompt
+      ? `使用 $${skillName(service.id)}：${trialPrompt}`
+      : `使用 $${skillName(service.id)} 完成 ${service.name} MCP 登入連線，先核對帳號並做唯讀確認。`;
     const ui = {
       displayName: service.name,
       shortDescription: `${service.name} MCP 外掛`,
@@ -189,7 +195,7 @@ export async function serviceOutputs({ bootstrapLegacy = false, catalog: selecte
       websiteURL: `https://ai.nmking.io/connect#${service.id}`,
       logo: imagePath, logoDark: imagePath, composerIcon: imagePath, composerIconDark: imagePath,
       brandColor: service.accent,
-      defaultPrompt: [`完成 ${service.name} MCP 的登入連線，核對帳號並做唯讀確認，需要授權時讓我確認。`],
+      defaultPrompt: [trialPrompt ?? `完成 ${service.name} MCP 的登入連線，核對帳號並做唯讀確認，需要授權時讓我確認。`],
     };
     const identity = {
       name: pluginName(service.id), version: service.version,
@@ -209,7 +215,7 @@ export async function serviceOutputs({ bootstrapLegacy = false, catalog: selecte
     outputs.set(folder + "mcp.json", format(configurations.portable));
     outputs.set(folder + ".mcp.json", format(configurations.compatibility));
     outputs.set(skill + "SKILL.md", onboardingMarkdown(service, connection));
-    outputs.set(skill + "agents/openai.yaml", `interface:\n  display_name: ${JSON.stringify(service.name)}\n  short_description: ${JSON.stringify(`使用此外掛的 ${service.name} MCP，完成個人登入並核對帳號及目前可用的實際工具`)}\n  icon_small: "./assets/icon.svg"\n  icon_large: "./assets/icon.svg"\n  brand_color: "${service.accent}"\n  default_prompt: ${JSON.stringify(`使用 $${skillName(service.id)} 完成 ${service.name} MCP 登入連線，先核對帳號並做唯讀確認。`)}\n`);
+    outputs.set(skill + "agents/openai.yaml", `interface:\n  display_name: ${JSON.stringify(service.name)}\n  short_description: ${JSON.stringify(`使用此外掛的 ${service.name} MCP，完成個人登入並核對帳號及目前可用的實際工具`)}\n  icon_small: "./assets/icon.svg"\n  icon_large: "./assets/icon.svg"\n  brand_color: "${service.accent}"\n  default_prompt: ${JSON.stringify(skillDefaultPrompt)}\n`);
     outputs.set(skill + "assets/icon.svg", image);
     outputs.set(skill + "assets/NOTICE.md", `# Icon Source\n\nService: ${service.name}\nPublisher of this guide: NMKING\n\n${icon.kind === "monogram" ? icon.source : `Glyph source: ${icon.source}\n\nSimple Icons contributors, CC0-1.0. License: https://github.com/simple-icons/simple-icons/blob/${icons.revision}/LICENSE.md\n\nOriginal brand source: ${icon.upstream_brand_source}`}\n\nThe image identifies the service; it does not imply that the service provider published or endorsed this NMKING guide. Trademark rights remain with their respective owners.\n`);
     for (const ext of ["md", "json"]) outputs.set(skill + `references/service.${ext}`, documents[ext]);

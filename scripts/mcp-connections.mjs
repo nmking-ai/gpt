@@ -2,9 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { root } from "./sync-connect.mjs";
 import { gmailOnboardingSteps, gmailReadmeText } from "./gmail-onboarding.mjs";
-import { googleConsentBoundary, googleServiceOnboarding } from "./google-authorization-handoff.mjs";
-
-const googleHandoffServices = new Set(["gmail", "google-drive", "google-classroom"]);
+import { googleConsentBoundary, googleServiceOnboarding, googleTrialServices } from "./google-authorization-handoff.mjs";
 
 export async function readConnections() {
   const connections = JSON.parse(await readFile(new URL("catalog/connections.json", root), "utf8"));
@@ -77,7 +75,7 @@ export function authenticationSummary(connection) {
 }
 
 export function pluginReadme(service, connection) {
-  const isGoogleComposio = googleHandoffServices.has(service.id) && connection.provider === "composio";
+  const isGoogleComposio = googleTrialServices.has(service.id) && connection.provider === "composio";
   const local = service.id === "gmail"
     ? gmailReadmeText
     : connection.transport === "stdio"
@@ -96,7 +94,7 @@ export function pluginReadme(service, connection) {
 export function onboardingMarkdown(service, connection) {
   const name = `nmking-${service.id}-connect`;
   const isGmail = service.id === "gmail";
-  const isGoogleComposio = googleHandoffServices.has(service.id) && connection.provider === "composio";
+  const isGoogleComposio = googleTrialServices.has(service.id) && connection.provider === "composio";
   const onboarding = isGmail ? gmailOnboardingSteps : isGoogleComposio
     ? googleServiceOnboarding(service.name, connection.toolkit)
     : connection.provider === "composio"

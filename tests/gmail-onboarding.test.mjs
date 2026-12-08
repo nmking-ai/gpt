@@ -51,13 +51,13 @@ test("Drive-first and Classroom-first installs do not import credentials or requ
 
 test("pending, expired, cancelled, and unknown authorization outcomes remain separate", () => {
   assert.match(status, /initiated／pending.*保留現有嘗試.*不重送新增/);
-  assert.match(status, /已確認過期或 FAILED.*使用者選擇是否重試/);
-  assert.match(status, /取消則停止本次 Gmail 流程，保留原有 MCP 登入和其他授權，不自動重試/);
-  assert.match(authorize, /明確同意後再查一次 Gmail 連線.*才依實際 schema 呼叫一次.*add.*只含/);
+  assert.match(status, /按步驟 3 的原網址交接規則處理/);
+  assert.match(status, /使用者取消，就停止本次 Gmail 流程，保留原有 MCP 登入和其他授權，不自動重試/);
+  assert.match(authorize, /已確認的「開始試用」或其他明確啟動意圖，不再重複詢問；新增前再查一次 Gmail 連線.*若仍無 ACTIVE 或待完成連線.*才依實際 schema 呼叫一次.*add.*只含/);
   assert.match(resume, /收到使用者回覆「已完成」或「繼續認證」後，下一輪先用.*COMPOSIO_MANAGE_CONNECTIONS.*list.*gmail/);
   assert.doesNotMatch(resume, /COMPOSIO_WAIT_FOR_CONNECTIONS/);
   assert.match(resume, /核對本次選定的.*ACCOUNT_ID.*確為 ACTIVE/);
-  assert.match(resume, /確認網址過期，重試前重新查清單，使用者確認後只重做步驟 3 的 Gmail 授權，不重作 Composio MCP 登入/);
+  assert.match(resume, /Google 授權待完成仍按步驟 3 交接網址/);
   assert.match(resume, /不拿其他既有 ACTIVE 帳號頂替/);
 });
 

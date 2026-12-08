@@ -4,4 +4,4 @@ interface:
   icon_small: "./assets/icon.svg"
   icon_large: "./assets/icon.svg"
   brand_color: "#08783F"
-  default_prompt: "使用 $nmking-google-classroom-connect 完成 Google Classroom MCP 登入連線，先核對帳號並做唯讀確認。"
+  default_prompt: "使用 $nmking-google-classroom-connect：開始試用 Google Classroom（我同意透過 Composio 啟動此服務的 Google 授權）"

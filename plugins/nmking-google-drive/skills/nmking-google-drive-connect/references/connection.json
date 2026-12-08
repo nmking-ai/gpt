@@ -2,7 +2,7 @@
   "schema_version": 1,
   "service_id": "google-drive",
   "plugin_name": "nmking-google-drive",
-  "plugin_version": "0.2.2",
+  "plugin_version": "0.2.3",
   "checked_on": "2026-11-18",
   "server": "nmking-google-drive",
   "provider": "composio",
