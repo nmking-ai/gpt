@@ -16,7 +16,7 @@
 
 | 欄位 | 內容 |
 | --- | --- |
-| 來源 | `nmking-ai/plugin` |
+| 來源 | `nmking-ai/gpt` |
 | Git 參照 | `main`；固定版本可用 `v0.5.7` |
 | 稀疏路徑 | 留空 |
 
@@ -27,7 +27,7 @@
 支援相關命令的 Codex CLI 也可使用，例如只安裝 Padlet：
 
 ```sh
-codex plugin marketplace add nmking-ai/plugin --ref main
+codex plugin marketplace add nmking-ai/gpt --ref main
 codex plugin add nmking-padlet@nmking-plugins
 codex mcp login nmking-padlet
 ```
@@ -38,9 +38,7 @@ codex mcp login nmking-padlet
 codex plugin marketplace upgrade nmking-plugins
 ```
 
-正式來源為 `nmking-ai/plugin`，市集內部名稱仍是 `nmking-plugins`。
-已用 `youjunjer/plugin` 或更早的 `youjunjer/nmking-plugins` 加入 `main` 的使用者可先用上述指令更新，
-舊來源預期由 GitHub 轉址。新安裝請使用正式來源；來源切換不會變更外掛授權。
+新安裝請使用正式來源 `nmking-ai/gpt`。市集內部名稱仍是 `nmking-plugins`，來源切換不會變更外掛授權。
 
 固定在舊版的 Git 參照需改成 `main` 或 `v0.5.7`，才會看到新版清單。更新市集不會自動安裝或解除
 安裝外掛、更換登入身分、共用授權，或替換已安裝的包。可在外掛介面個別管理已安裝的服務。
@@ -130,8 +128,8 @@ npm run check
 [Notion](plugins/nmking-notion/README.md)、[Vercel](plugins/nmking-vercel/README.md)、
 [Cloudflare](plugins/nmking-cloudflare/README.md)、
 [Google Colab](plugins/nmking-colab/README.md)、[Google Calendar](plugins/nmking-google-calendar/README.md)。
-需要舊清單時，可參考 [v0.4.0 固定版](https://github.com/nmking-ai/plugin/tree/v0.4.0)
-或仍列有 Calendar、Colab 的 [v0.5.1 固定版](https://github.com/nmking-ai/plugin/tree/v0.5.1)。
+需要舊清單時，可參考 [v0.4.0 固定版](https://github.com/nmking-ai/gpt/tree/v0.4.0)
+或仍列有 Calendar、Colab 的 [v0.5.1 固定版](https://github.com/nmking-ai/gpt/tree/v0.5.1)。
 切換市集版本不會替使用者解除安裝或轉移 OAuth；切換套件時請依客戶端提示個別核對授權。
 需要舊整合包時可使用原固定版本；新使用者請選個別服務。
 

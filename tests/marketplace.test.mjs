@@ -250,7 +250,7 @@ test("public-document guard rejects credential and private-workspace leakage", (
 
 test("README provides Git marketplace setup and does not claim universal directory listing", async () => {
   const readme = await read("README.md");
-  assert.match(readme, /codex plugin marketplace add nmking-ai\/plugin --ref main/);
+  assert.match(readme, /codex plugin marketplace add nmking-ai\/gpt --ref main/);
   assert.match(readme, /codex plugin marketplace upgrade nmking-plugins/);
   assert.match(readme, /codex plugin add nmking-padlet@nmking-plugins/);
   assert.match(readme, /不是 OpenAI 內建公開目錄/);

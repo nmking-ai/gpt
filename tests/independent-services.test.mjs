@@ -25,7 +25,7 @@ for (const service of catalog.services) {
     const extension = portable.extensions["com.openai"];
     assert.equal(portable.name, pluginName(service.id));
     assert.equal(portable.version, service.version);
-    assert.equal(portable.repository, "https://github.com/nmking-ai/plugin");
+    assert.equal(portable.repository, "https://github.com/nmking-ai/gpt");
     for (const key of ["name", "version", "description", "author", "homepage", "repository", "keywords"]) {
       assert.deepEqual(portable[key], compatibility[key]);
     }
