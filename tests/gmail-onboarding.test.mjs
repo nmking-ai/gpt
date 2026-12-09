@@ -61,6 +61,30 @@ test("pending, expired, cancelled, and unknown authorization outcomes remain sep
   assert.match(resume, /不拿其他既有 ACTIVE 帳號頂替/);
 });
 
+test("Gmail missing-link recovery stays inside the known flow and consumes one replacement before dispatch", () => {
+  assert.match(authorize, /在使用者明確啟動 Gmail 授權的同一輪.*之後在同一流程要求「繼續認證」「重啟驗證」「再取一次」/);
+  assert.match(authorize, /先唯讀查同一個使用者、服務及本次授權進度.*相符 ACTIVE 就沿用.*取回有效原網址就貼出/);
+  assert.match(authorize, /查詢成功.*唯一的本次授權嘗試.*確定未用過補發.*沒有其他有效或身分不明的待完成連線.*用 `add` 只為 `gmail` 補發一次/);
+  assert.match(authorize, /不要求使用者再回覆固定句子/);
+  assert.match(authorize, /只看到 pending、查詢失敗或歷史不明都不夠/);
+  assert.match(authorize, /在呼叫 `add` 補發前.*補發標記為已使用.*後續回合沿用同一記錄/);
+  assert.match(authorize, /超時、回傳結果不明、沒拿到網址或被服務拒絕，都算已嘗試/);
+  assert.match(authorize, /換到新回合、連線 ID 改變或再次要求繼續認證都不重置/);
+  assert.match(authorize, /無法確認是否已補發、帳號或待完成的連線不明、使用者取消，或供應商阻擋.*停止新增/);
+  assert.match(authorize, /不強制重連、登出、刪除舊連線或要求回外掛重新登入/);
+});
+
+test("Gmail completion-only replies verify rather than reissue or wait", () => {
+  assert.match(resume, /「繼續認證」等請求是接續已啟動的本服務流程.*符合上方條件即可直接補發一次/);
+  assert.match(resume, /只回覆「已完成」是要求查證，不單獨觸發補發/);
+  assert.match(resume, /僅回覆「已完成」時.*告知還未完成.*可以回覆「繼續認證」接續/);
+  assert.match(resume, /查詢失敗、沒有列出本次連線或使用者取消，都不因補發而新增/);
+  assert.match(authorize, /取得網址就直接交接，不先再查狀態、不先呼叫其他工具/);
+  assert.match(authorize, /同一輪的一般助手回覆（本輪最終回覆）/);
+  assert.match(authorize, /結束本輪；不要輪詢、呼叫等待工具或執行服務工具/);
+  assert.doesNotMatch(gmail, /WAIT_FOR_CONNECTIONS/);
+});
+
 test("success requires a successful account-bound read and not merely OAuth or listing tools", () => {
   assert.match(authorize, /第三方 Composio.*讀取、寄送、修改或刪除郵件/);
   assert.match(verify, /GMAIL_GET_PROFILE.*GMAIL_WHO_AM_I.*綁定本輪選定的 ACTIVE/);

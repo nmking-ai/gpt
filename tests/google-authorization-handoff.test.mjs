@@ -11,6 +11,14 @@ const services = [
   ["google-classroom", "Google Classroom", "google_classroom"],
 ];
 
+function policyBullet(skill, title) {
+  const prefix = `- **${title}**：`;
+  const start = skill.indexOf(prefix);
+  assert.notEqual(start, -1, `missing policy bullet: ${title}`);
+  const end = skill.indexOf("\n", start);
+  return skill.slice(start, end === -1 ? undefined : end);
+}
+
 for (const [id, name, toolkit] of services) {
   test(`${name}: selected trial intent is scoped once; prefill is not authorization`, async () => {
     const path = pluginPath(id);
@@ -29,7 +37,8 @@ for (const [id, name, toolkit] of services) {
     assert.match(skill, /實際標註的是此外掛及其設定 Skill，也算首次啟動/);
     assert.match(skill, /安裝、開啟外掛、未送出的預填文字.*都不算同意/);
     assert.match(skill, /只允許為這個服務啟動授權流程.*不等於.*在 Google 同意頁批准權限/);
-    assert.match(skill, /尚未建立 Google 連線.*不需再問一次.*回覆本身不是新的同意/);
+    assert.match(skill, /只在能確認仍是原本明確啟動且未取消的流程時接續/);
+    assert.match(skill, /「繼續認證」可以在本次流程內補發一次.*不是替使用者同意 Google 授權.*不涵蓋其他服務/);
     assert.match(skill, /新增前再查一次.*仍無 ACTIVE 或待完成連線.*執行一次|新增前再查一次.*仍無 ACTIVE 或待完成連線.*呼叫一次/);
     assert.match(skill, /既有嘗試的重產只依/);
   });
@@ -62,19 +71,37 @@ for (const [id, name, toolkit] of services) {
     assert.match(skill, /不得讀取、索取或回傳 Token、secret 或含授權碼的 OAuth 回呼網址/);
   });
 
-  test(`${name}: pending handoff reuses the original link and requires an explicit single replacement`, async () => {
+  test(`${name}: the same authorized flow may replace a missing or expired URL once without a fixed reply`, async () => {
     const skill = await readSkill(id);
+    const reuse = policyBullet(skill, "已是相符的 ACTIVE");
+    const replacement = policyBullet(skill, "本次網址確實取不回或已失效");
     assert.ok(skill.includes(`data.results.${toolkit}.redirect_url`));
     assert.match(skill, /INITIATED／pending.*同一對話中同一服務、同一筆授權嘗試的原始工具回傳.*網址屬於不同使用者、服務或嘗試，就不交接/);
-    assert.match(skill, /找到有效原網址.*直接.*貼出原網址，不重送新增、不叫使用者回外掛登入/);
-    assert.ok(skill.includes(`為 ${name} 再取一次連結`));
-    assert.match(skill, /沒拿到原網址，且未確認失效.*不等於已失效.*不回外掛登入、不自動新增/);
-    assert.match(skill, /確認原網址失效.*expires_at.*才說.*原授權網址已失效，要重新產生一次嗎/);
-    assert.match(skill, /使用者明確要求為本服務再取一次.*先唯讀查同一個使用者、服務及本次授權進度.*相符 ACTIVE 就沿用.*取回有效原網址就貼出/);
-    assert.match(skill, /能辨認唯一的本次嘗試已失效或確實取不回網址.*沒有其他有效或無法判斷的待完成連線.*明確使用 `add`/);
-    assert.match(skill, /不得用強制重連、登出或刪除舊連線.*補發最多一次.*結果不明或連線上限阻擋.*不再補發/);
-    assert.match(skill, /「開始試用」及「繼續認證」都不是補發同意/);
+    assert.match(reuse, /ACTIVE.*沿用並做唯讀身分驗證，不新增/);
+    assert.match(reuse, /找到本次有效原網址.*直接.*貼出，不重送新增、不叫使用者回外掛登入/);
+    assert.ok(replacement.includes(`在使用者明確啟動 ${name} 授權的同一輪`));
+    assert.match(replacement, /同一流程要求「繼續認證」「重啟驗證」「再取一次」等同義操作/);
+    assert.match(replacement, /先唯讀查同一個使用者、服務及本次授權進度.*相符 ACTIVE 就沿用.*取回有效原網址就貼出/);
+    assert.match(replacement, /查詢成功.*唯一的本次授權嘗試.*確定未用過補發.*沒有其他有效或身分不明的待完成連線.*直接依實際 schema/);
+    assert.ok(replacement.includes(`用 \`add\` 只為 \`${toolkit}\` 補發一次`));
+    assert.match(replacement, /不要求使用者再回覆固定句子/);
+    assert.match(replacement, /只看到 pending、查詢失敗或歷史不明都不夠/);
+    assert.match(replacement, /能辨認本次嘗試並確實取不回網址就可以補發，不必等到確定已過期/);
+    assert.match(replacement, /判定失效則需要供應商回報、回傳的有效期限已過，或使用者確認原頁顯示失效/);
+    assert.doesNotMatch(skill, /原授權網址已失效，要重新產生一次嗎|「開始試用」及「繼續認證」都不是補發同意|找不到且未明確要求再取一次/);
     assert.match(skill, /僅限已確認 Composio MCP 尚未登入、且不是 Google 授權已啟動的情況.*「連線／登入」提示/);
+  });
+
+  test(`${name}: the replacement cap is consumed before dispatch and survives uncertain outcomes`, async () => {
+    const skill = await readSkill(id);
+    const cap = policyBullet(skill, "一次上限");
+    assert.match(cap, /在呼叫 `add` 補發前.*補發標記為已使用.*後續回合沿用同一記錄/);
+    assert.match(cap, /超時、回傳結果不明、沒拿到網址或被服務拒絕，都算已嘗試/);
+    assert.match(cap, /換到新回合、連線 ID 改變或再次要求繼續認證都不重置/);
+    assert.match(cap, /只在本次對話保留非機密的嘗試識別及是否補發/);
+    assert.match(cap, /補發的新嘗試屬於同一流程.*接續時辨認它.*不拿另一筆 ACTIVE 頂替/);
+    assert.match(cap, /無法確認是否已補發、帳號或待完成的連線不明、使用者取消，或供應商阻擋.*停止新增/);
+    assert.match(cap, /不猜或拼接網址，不強制重連、登出、刪除舊連線或要求回外掛重新登入/);
   });
 
   test(`${name}: user reply resumes with a read-only check for the same toolkit and account`, async () => {
@@ -82,11 +109,14 @@ for (const [id, name, toolkit] of services) {
     const required = "收到使用者回覆「已完成」或「繼續認證」後，下一輪先用 `COMPOSIO_MANAGE_CONNECTIONS` 的唯讀 `list` 查 toolkit `" +
       toolkit + "`，不先輪詢或新增";
     assert.ok(skill.includes(required));
-    assert.match(skill, /「繼續認證」只表示接續並查狀態，不代表已授權或同意重新授權/);
+    assert.match(skill, /「繼續認證」等請求是接續已啟動的本服務流程.*符合上方條件即可直接補發一次/);
+    assert.match(skill, /只回覆「已完成」是要求查證，不單獨觸發補發.*兩者都不代表 Google 授權成功/);
     assert.match(skill, /沒有可確認的唯讀模式，停止並說明，不能拿預設操作或 add 代替查詢/);
     assert.match(skill, /回傳 session_id.*查詢、新增、接續與驗證沿用同一個 session_id，不在接續時另開 session/);
-    assert.match(skill, /INITIATED／pending.*找回並貼出有效原連結.*找不到且未明確要求再取一次.*不重送新增、不回外掛登入.*已明確要求為本服務再取一次，改走上面的單次補發規則/);
+    assert.match(skill, /INITIATED／pending.*先找回並貼出有效原連結.*取不回時.*「繼續認證」.*單次補發/);
+    assert.match(skill, /僅回覆「已完成」時.*告知還未完成.*可以回覆「繼續認證」接續/);
     assert.match(skill, /FAILED 或疑似過期.*不以一次工具錯誤當作失效/);
+    assert.match(skill, /查詢失敗、沒有列出本次連線或使用者取消，都不因補發而新增/);
     assert.match(skill, /核對本次選定的 `ACCOUNT_ID` 確為 ACTIVE，再執行服務的唯讀身分驗證/);
     assert.match(skill, /有多個 ACTIVE 或帳號不明時請使用者選擇，不拿其他既有 ACTIVE 帳號頂替/);
     assert.doesNotMatch(skill, /WAIT_FOR_CONNECTIONS/);

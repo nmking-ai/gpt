@@ -1,6 +1,6 @@
 {
   "name": "nmking-google-classroom",
-  "version": "0.2.4",
+  "version": "0.2.5",
   "description": "Independently installable Google Classroom MCP plugin with bundled server configuration and user-owned onboarding.",
   "author": {
     "name": "小霸王有限公司 / NMKING",

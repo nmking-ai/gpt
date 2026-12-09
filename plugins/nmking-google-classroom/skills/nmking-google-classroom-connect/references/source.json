@@ -1,14 +1,14 @@
 {
   "schema_version": 1,
   "service_id": "google-classroom",
-  "plugin_version": "0.2.4",
+  "plugin_version": "0.2.5",
   "guide_revision": "2026-11-14.1",
   "source_url": "https://ai.nmking.io/connect/services/google-classroom.json",
   "files": {
     "service.md": "d80b403d4b4ec6ff7e1f5f223562980f9ccd3f718204afc796ef01c187bf0d59",
     "service.json": "96cab059feaeb5d997da6f8735452c2ecb53260e719d5efc2f0d3736174e7988",
     "../assets/icon.svg": "a9c23fa43fa95b72c3432f604b3048501194a971dd41ee7bf7682dbb03e2764f",
-    "connection.json": "12491a0fef2771ea48a66410f6ca0acca62ab21c73b9787f2f9800f99fc51207",
+    "connection.json": "2e9a234ddfb7ce46f2e56a086a1d50a04ffaf09a82f6e438df7037442961cdb1",
     "../../../mcp.json": "c0e266b5934dc1bf2a6ee69899d0585753e28ff0cfa30e3013f8e521c926150d",
     "../../../.mcp.json": "7aace4e6380815665d38b92d4be0ff67e29c559bc2f069f33a1a07e262b59784"
   }
