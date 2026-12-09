@@ -65,7 +65,15 @@ for (const service of catalog.services) {
     assert.match(agent, /icon_small: "\.\/assets\/icon.svg"/);
     assert.match(agent, /icon_large: "\.\/assets\/icon.svg"/);
     assert.ok(agent.includes(`$${skillName(service.id)}`));
-    assert.doesNotMatch(agent, /dependencies:|tools:|mcp:/);
+    if (["gmail", "google-drive", "google-classroom"].includes(service.id)) {
+      const own = await json(skill + "references/connection.json");
+      assert.equal(agent.match(/^    - type:/gm)?.length, 1);
+      assert.ok(agent.includes('type: "mcp"'));
+      assert.ok(agent.includes("value: " + JSON.stringify(own.server)));
+      assert.ok(agent.includes("url: " + JSON.stringify(own.url)));
+    } else {
+      assert.doesNotMatch(agent, /dependencies:|tools:|mcp:/);
+    }
     const source = await json(skill + "references/source.json");
     assert.equal(source.service_id, service.id);
     assert.equal(source.plugin_version, service.version);

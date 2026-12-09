@@ -1,137 +1,138 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { spawnSync } from "node:child_process";
+import { cp, mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { randomUUID } from "node:crypto";
 import test from "node:test";
-import { pluginPath, skillName, skillPath } from "../scripts/build-service-plugins.mjs";
+import { fileURLToPath } from "node:url";
+import { pluginPath, skillPath } from "../scripts/build-service-plugins.mjs";
 import { root } from "../scripts/sync-connect.mjs";
 
-const readSkill = (id) => readFile(new URL(skillPath(id) + "SKILL.md", root), "utf8");
-const services = [
+const selected = [
   ["gmail", "Gmail", "gmail"],
   ["google-drive", "Google Drive", "googledrive"],
   ["google-classroom", "Google Classroom", "google_classroom"],
 ];
+const asText = (s) => readFile(new URL(s, root), "utf8");
+const getSkill = (id) => asText(skillPath(id) + "SKILL.md");
+const readJson = async (s) => JSON.parse(await asText(s));
 
-function policyBullet(skill, title) {
-  const prefix = `- **${title}**：`;
-  const start = skill.indexOf(prefix);
-  assert.notEqual(start, -1, `missing policy bullet: ${title}`);
-  const end = skill.indexOf("\n", start);
-  return skill.slice(start, end === -1 ? undefined : end);
-}
+for (const [id, label, toolkit] of selected) {
+  test(label + ": both install formats and the start button select the same self-contained flow", async () => {
+    const dir = pluginPath(id);
+    const c = await readJson(dir + ".codex-plugin/plugin.json");
+    const extension = (await readJson(dir + "plugin.json")).extensions["com.openai"];
+    assert.equal(extension.onboardingSkill, c.extensions["com.openai"].onboardingSkill);
+    assert.equal(c.onboardingSkill, extension.onboardingSkill);
+    assert.equal(dir + c.onboardingSkill.slice(2), skillPath(id) + "SKILL.md");
+    assert.deepEqual(extension.interface.defaultPrompt, c.interface.defaultPrompt);
+    const [prompt] = c.interface.defaultPrompt;
+    assert.match(prompt, /試用|連線|授權|設定/);
+    assert.ok(prompt.includes(label));
+    const yaml = await asText(skillPath(id) + "agents/openai.yaml");
+    assert.ok(yaml.includes(prompt));
+    const profile = await readJson(skillPath(id) + "references/connection.json");
+    assert.equal(profile.toolkit, toolkit);
+    const deps = yaml.match(/^dependencies:\s*\n([\s\S]*?)(?=^\S|$(?![\s\S]))/m)?.[1];
+    assert.ok(deps, "the Skill itself must request tools, not just the plugin's trial button");
+    assert.match(deps, /^  tools:\s*$/m);
+    assert.equal(deps.match(/^    - type:\s*["']?mcp["']?\s*$/gm)?.length, 1);
+    assert.equal(deps.match(/^      value:\s*["']?([^"'\s]+)["']?\s*$/m)?.[1], profile.server);
+    assert.equal(deps.match(/^      url:\s*["']?([^"'\s]+)["']?\s*$/m)?.[1], profile.url);
+    assert.match(deps, /^      transport:\s*["']?streamable_http["']?\s*$/m);
+    assert.ok((await getSkill(id)).includes(toolkit));
+  });
 
-for (const [id, name, toolkit] of services) {
-  test(`${name}: selected trial intent is scoped once; prefill is not authorization`, async () => {
-    const path = pluginPath(id);
-    const [skill, portableText, legacyText, agentYaml] = await Promise.all([
-      readSkill(id),
-      readFile(new URL(path + "plugin.json", root), "utf8"),
-      readFile(new URL(path + ".codex-plugin/plugin.json", root), "utf8"),
-      readFile(new URL(skillPath(id) + "agents/openai.yaml", root), "utf8"),
+  test(label + ": an independently copied plugin can actually reserve exactly one lost-link replacement", async (t) => {
+    const scratch = await mkdtemp(join(tmpdir(), "nmking-standalone-"));
+    t.after(() => rm(scratch, { recursive: true, force: true }));
+    const copy = join(scratch, "installed package");
+    await cp(fileURLToPath(new URL(pluginPath(id), root)), copy, { recursive: true });
+    const plugin = JSON.parse(await readFile(join(copy, ".codex-plugin", "plugin.json")));
+    const skillDir = dirname(join(copy, plugin.onboardingSkill));
+    const [md, ref] = await Promise.all([
+      readFile(join(skillDir, "SKILL.md"), "utf8"),
+      readFile(join(skillDir, "references", "native-login.md"), "utf8"),
     ]);
-    const prompt = `開始試用 ${name}（我同意透過 Composio 啟動此服務的 Google 授權）`;
-    assert.deepEqual(JSON.parse(portableText).extensions["com.openai"].interface.defaultPrompt, [prompt]);
-    assert.deepEqual(JSON.parse(legacyText).interface.defaultPrompt, [prompt]);
-    assert.ok(agentYaml.includes(`使用 $${skillName(id)}：${prompt}`));
-    assert.ok(skill.includes(`使用者送出「${prompt}」`));
-    assert.ok(skill.includes(`幫我用 ${name} 技能設定 ${name}`));
-    assert.match(skill, /實際標註的是此外掛及其設定 Skill，也算首次啟動/);
-    assert.match(skill, /安裝、開啟外掛、未送出的預填文字.*都不算同意/);
-    assert.match(skill, /只允許為這個服務啟動授權流程.*不等於.*在 Google 同意頁批准權限/);
-    assert.match(skill, /只在能確認仍是原本明確啟動且未取消的流程時接續/);
-    assert.match(skill, /「繼續認證」可以在本次流程內補發一次.*不是替使用者同意 Google 授權.*不涵蓋其他服務/);
-    assert.match(skill, /新增前再查一次.*仍無 ACTIVE 或待完成連線.*執行一次|新增前再查一次.*仍無 ACTIVE 或待完成連線.*呼叫一次/);
-    assert.match(skill, /既有嘗試的重產只依/);
+    assert.match(md, /native-login\.md/);
+    assert.match(md, /recover-once/);
+    assert.match(ref, /登入|授權/);
+    for (const [, script] of ref.matchAll(/`(scripts\/[a-z0-9-]+\.(?:mjs|sh|ps1))`/g)) {
+      assert.ok((await readFile(join(skillDir, script))).length, "broken native-login reference: " + script);
+    }
+    for (const ext of ["sh", "ps1"]) {
+      assert.ok((await readFile(join(skillDir, "scripts", "recover-once." + ext))).length > 0);
+    }
+    // Fresh local user, new conversation, no OAuth/keys or real profile. Each invocation
+    // is a new process; memory of previous turns is deliberately unavailable.
+    const target = join(scratch, "private user");
+    await mkdir(target, { mode: 0o700 });
+    const win = process.platform === "win32";
+    const host = win ? "powershell.exe" : "/bin/sh";
+    const script = join(skillDir, "scripts", "recover-once." + (win ? "ps1" : "sh"));
+    const pre = win ? ["-NoLogo", "-NoProfile", "-NonInteractive", "-File"] : [];
+    const env = { PATH: process.env.PATH, HOME: target, USERPROFILE: target, LOCALAPPDATA: target,
+      XDG_STATE_HOME: target, CODEX_THREAD_ID: randomUUID() };
+    if (win) Object.assign(env, { SystemRoot: process.env.SystemRoot, TEMP: target, TMP: target });
+    const reserve = (stage) => {
+      const ran = spawnSync(host, [...pre, script, toolkit, stage], { cwd: copy, env, encoding: "utf8", timeout: 15000 });
+      assert.ifError(ran.error);
+      return ran.stdout.trim();
+    };
+    // No prior initial receipt is deliberately set: this is the observed migrated/
+    // pending-without-an-ID case. It gets one replacement, not zero and not two.
+    assert.equal(reserve("reissue"), "ISSUE_ONCE");
+    assert.equal(reserve("reissue"), "ALREADY_USED");
   });
 
-  test(`${name}: no user terminal instructions at install or Composio sign-in`, async () => {
-    const [skill, readme] = await Promise.all([readSkill(id), readFile(new URL(pluginPath(id) + "README.md", root), "utf8")]);
-    assert.doesNotMatch(skill + readme, /codex (?:mcp|plugin) |--no-browser/);
-    assert.match(skill, /原生登入流程確實提供可交接給本輪使用者.*本次登入的有效初始授權網址.*複製網址到自己的預設瀏覽器/);
-    assert.match(skill, /若拿不到本次初始網址.*「連線／登入」提示.*不猜網址/);
-    assert.match(skill, /「繼續認證」接續本次流程.*不把任何回覆當成已登入或同意重新授權/);
-    assert.match(skill, /不要在 MCP 未連上時呼叫 Google 授權工具/);
+  test(label + ": authorization guidance keeps returning users on the same tool and exposes a visible link", async () => {
+    const skill = await getSkill(id);
+    for (const token of ["COMPOSIO_SEARCH_TOOLS", "COMPOSIO_MANAGE_CONNECTIONS", "redirect_url",
+                         "connect.composio.dev", "app.composio.dev", "/link/", "ACTIVE", "已完成", "繼續認證"]) {
+      assert.ok(skill.includes(token), token);
+    }
+    assert.match(skill, /初次|首次|initial/);
+    assert.match(skill, /reissue/);
+    assert.match(skill, /複製.{0,36}瀏覽器/);
+    assert.doesNotMatch(skill, /請(?:使用者)?(?:在|回到?|返回).{0,35}(?:外掛程式|外掛面板).{0,30}「連線／登入」/);
+    assert.doesNotMatch(skill, /請(?:使用者)?(?:自行|手動)?(?:打開|開啟|執行)(?:\s|「)*(?:PowerShell|終端機|codex mcp)/i);
+    assert.doesNotMatch(skill, /只看到 pending、查詢失敗或歷史不明都不夠|查詢成功、能辨認唯一的本次授權嘗試、確定未用過補發/);
+    // Example messages for end users must not leak the internal protocol or the
+    // fact that a test-only command is available to an engineer.
+    const quoted = skill.split("\n").filter((line) => /^>/.test(line)).join("\n");
+    assert.match(quoted, /複製.*瀏覽器/);
+    assert.match(quoted, /^> [^\n]*完整網址[^\n]*$/m);
+    assert.match(quoted, /已完成/);
+    assert.doesNotMatch(quoted, /\b(?:MCP|OAuth|TOKEN|INITIATED|PENDING|ADD|ACTIVE|ACCOUNT_ID|redirect_url|PowerShell)\b/i);
   });
 
-  test(`${name}: complete copy-first URL in the visible turn reply, then stop`, async () => {
-    const skill = await readSkill(id);
-    assert.match(skill, /結構化結果中的 `redirect_url`.*不要只引用工具輸出的 instruction/);
-    assert.match(skill, /`structuredContent` 和 `content` 的文字項目.*文字是 JSON 時先解析原始內容/);
-    assert.match(skill, /成功的單一服務新增結果.*其中唯一、明確且通過下方核對.*有矛盾或多個候選就不擅自選.*不先再查狀態、不先呼叫其他工具/);
-    assert.match(skill, /HTTPS 授權網址.*主機須完全符合.*connect\.composio\.dev.*app\.composio\.dev.*\/link\/.*不含網址帳密/);
-    assert.match(skill, /同一輪的一般助手回覆（本輪最終回覆）/);
-    assert.match(skill, /不放進工具輸出、進度、可折疊區、行內反引號或程式碼區塊/);
-    assert.ok(skill.includes([
-      "> 請複製網址到瀏覽器中完成授權（請用你自己的預設瀏覽器，不要直接在 Codex 內點開）。",
-      ">",
-      `> ［本次 ${name} 授權的完整網址，單獨一行］`,
-      ">",
-      "> 此連結限時有效。完成後請回覆「已完成」；想接續先前流程，可回覆「繼續認證」。",
-    ].join("\n")));
-    assert.match(skill, /送出等待授權的回覆後結束本輪；不要輪詢、呼叫等待工具或執行服務工具，也不要自動操作瀏覽器/);
-    assert.match(skill, /不得讀取、索取或回傳 Token、secret 或含授權碼的 OAuth 回呼網址/);
-  });
-
-  test(`${name}: the same authorized flow may replace a missing or expired URL once without a fixed reply`, async () => {
-    const skill = await readSkill(id);
-    const reuse = policyBullet(skill, "已是相符的 ACTIVE");
-    const replacement = policyBullet(skill, "本次網址確實取不回或已失效");
-    assert.ok(skill.includes(`data.results.${toolkit}.redirect_url`));
-    assert.match(skill, /INITIATED／pending.*同一對話中同一服務、同一筆授權嘗試的原始工具回傳.*網址屬於不同使用者、服務或嘗試，就不交接/);
-    assert.match(reuse, /ACTIVE.*沿用並做唯讀身分驗證，不新增/);
-    assert.match(reuse, /找到本次有效原網址.*直接.*貼出，不重送新增、不叫使用者回外掛登入/);
-    assert.ok(replacement.includes(`在使用者明確啟動 ${name} 授權的同一輪`));
-    assert.match(replacement, /同一流程要求「繼續認證」「重啟驗證」「再取一次」等同義操作/);
-    assert.match(replacement, /先唯讀查同一個使用者、服務及本次授權進度.*相符 ACTIVE 就沿用.*取回有效原網址就貼出/);
-    assert.match(replacement, /查詢成功.*唯一的本次授權嘗試.*確定未用過補發.*沒有其他有效或身分不明的待完成連線.*直接依實際 schema/);
-    assert.ok(replacement.includes(`用 \`add\` 只為 \`${toolkit}\` 補發一次`));
-    assert.match(replacement, /不要求使用者再回覆固定句子/);
-    assert.match(replacement, /只看到 pending、查詢失敗或歷史不明都不夠/);
-    assert.match(replacement, /能辨認本次嘗試並確實取不回網址就可以補發，不必等到確定已過期/);
-    assert.match(replacement, /判定失效則需要供應商回報、回傳的有效期限已過，或使用者確認原頁顯示失效/);
-    assert.doesNotMatch(skill, /原授權網址已失效，要重新產生一次嗎|「開始試用」及「繼續認證」都不是補發同意|找不到且未明確要求再取一次/);
-    assert.match(skill, /僅限已確認 Composio MCP 尚未登入、且不是 Google 授權已啟動的情況.*「連線／登入」提示/);
-  });
-
-  test(`${name}: the replacement cap is consumed before dispatch and survives uncertain outcomes`, async () => {
-    const skill = await readSkill(id);
-    const cap = policyBullet(skill, "一次上限");
-    assert.match(cap, /在呼叫 `add` 補發前.*補發標記為已使用.*後續回合沿用同一記錄/);
-    assert.match(cap, /超時、回傳結果不明、沒拿到網址或被服務拒絕，都算已嘗試/);
-    assert.match(cap, /換到新回合、連線 ID 改變或再次要求繼續認證都不重置/);
-    assert.match(cap, /只在本次對話保留非機密的嘗試識別及是否補發/);
-    assert.match(cap, /補發的新嘗試屬於同一流程.*接續時辨認它.*不拿另一筆 ACTIVE 頂替/);
-    assert.match(cap, /無法確認是否已補發、帳號或待完成的連線不明、使用者取消，或供應商阻擋.*停止新增/);
-    assert.match(cap, /不猜或拼接網址，不強制重連、登出、刪除舊連線或要求回外掛重新登入/);
-  });
-
-  test(`${name}: user reply resumes with a read-only check for the same toolkit and account`, async () => {
-    const skill = await readSkill(id);
-    const required = "收到使用者回覆「已完成」或「繼續認證」後，下一輪先用 `COMPOSIO_MANAGE_CONNECTIONS` 的唯讀 `list` 查 toolkit `" +
-      toolkit + "`，不先輪詢或新增";
-    assert.ok(skill.includes(required));
-    assert.match(skill, /「繼續認證」等請求是接續已啟動的本服務流程.*符合上方條件即可直接補發一次/);
-    assert.match(skill, /只回覆「已完成」是要求查證，不單獨觸發補發.*兩者都不代表 Google 授權成功/);
-    assert.match(skill, /沒有可確認的唯讀模式，停止並說明，不能拿預設操作或 add 代替查詢/);
-    assert.match(skill, /回傳 session_id.*查詢、新增、接續與驗證沿用同一個 session_id，不在接續時另開 session/);
-    assert.match(skill, /INITIATED／pending.*先找回並貼出有效原連結.*取不回時.*「繼續認證」.*單次補發/);
-    assert.match(skill, /僅回覆「已完成」時.*告知還未完成.*可以回覆「繼續認證」接續/);
-    assert.match(skill, /FAILED 或疑似過期.*不以一次工具錯誤當作失效/);
-    assert.match(skill, /查詢失敗、沒有列出本次連線或使用者取消，都不因補發而新增/);
-    assert.match(skill, /核對本次選定的 `ACCOUNT_ID` 確為 ACTIVE，再執行服務的唯讀身分驗證/);
-    assert.match(skill, /有多個 ACTIVE 或帳號不明時請使用者選擇，不拿其他既有 ACTIVE 帳號頂替/);
-    assert.doesNotMatch(skill, /WAIT_FOR_CONNECTIONS/);
+  test(label + ": distinguish missing tools at setup from a real authorization already in progress", async () => {
+    const md = await getSkill(id);
+    assert.ok(md.includes("幫我用 " + label + " 技能設定 " + label));
+    assert.match(md, /工具探索|延遲載入/);
+    assert.match(md, /不能.{0,26}(?:沒有|尚未)登入.{0,20}(?:待完成|未授權)/);
+    const fallback = md.match(/「(請在 [^「」\n]*外掛頁按[^「」\n]*立即試用[^「」\n]*)」/);
+    assert.ok(fallback?.[1].includes(label), "last-resort CTA names this plugin's own trial entry");
+    assert.doesNotMatch(fallback[1], /登入|重裝|MCP|PENDING|PowerShell/i);
+    assert.match(md, /不要叫人重按同一按鈕|不再請.*(?:試用|按).{0,8}(?:按鈕|一次)/);
+    assert.match(md, /查詢失敗.{0,40}不.{0,10}(?:建立|新增)/);
+    assert.match(md, /只說「已完成」.{0,12}只查證.{0,24}不.{0,8}新增/);
+    assert.match(md, /有多個.{0,12}帳號.{0,16}(?:請使用者選|讓使用者選)/);
+    assert.match(md, /使用者取消.{0,10}停/);
   });
 }
 
-test("unlisted Composio plugins are not opted into the Google-specific reply flow", async () => {
+test("other plugins do not pick up this release's Google authorization routines", async () => {
   for (const id of ["github", "google-calendar"]) {
-    const skill = await readSkill(id);
-    assert.doesNotMatch(skill, /同一輪的一般助手回覆|請複製網址到瀏覽器中完成授權|開始試用/);
+    assert.doesNotMatch(await getSkill(id), /recover-once|native-login\.md/);
   }
 });
 
-test("Drive and Classroom verify only the chosen account's identity", async () => {
-  const [drive, classroom] = await Promise.all([readSkill("google-drive"), readSkill("google-classroom")]);
-  assert.match(drive, /about\.get.*user\(emailAddress,displayName\).*不列出或讀取任何檔案/);
-  assert.match(classroom, /userProfiles\.get.*目前帳號 me.*未回傳 emailAddress.*不為了顯示信箱自動要求額外權限.*不查課程、作業或名冊/);
+test("Drive and Classroom do a read-only check of the selected identity, not course or file content", async () => {
+  const [drive, classroom] = await Promise.all([getSkill("google-drive"), getSkill("google-classroom")]);
+  assert.match(drive, /about\.get|GOOGLEDRIVE_GET_ABOUT|GET_ABOUT/i);
+  assert.match(classroom, /userProfiles\.get|GET_USER_PROFILE/i);
+  assert.doesNotMatch(drive, /GOOGLEDRIVE_LIST_FILES|GOOGLEDRIVE_DOWNLOAD_FILE/);
+  assert.doesNotMatch(classroom, /GOOGLE_CLASSROOM_LIST_COURSES|GOOGLE_CLASSROOM_CREATE_COURSE/);
 });

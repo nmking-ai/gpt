@@ -1,14 +1,14 @@
 {
   "schema_version": 1,
   "service_id": "gmail",
-  "plugin_version": "0.2.7",
+  "plugin_version": "0.2.8",
   "guide_revision": "2026-11-14.1",
   "source_url": "https://ai.nmking.io/connect/services/gmail.json",
   "files": {
     "service.md": "bc6bdfe91fa8d4ba96a039565be04d08315b66068f038ebeec6a7ca77b702411",
     "service.json": "bfa2d0516035b6a95dc478ea0ab8163102130b38c596f8c9492bf007c20c94cb",
     "../assets/icon.svg": "7d00472e4b3a47382fd8e5e81a8c88258a1e21f4a15783a50aee33970c1bb416",
-    "connection.json": "cebd0bfb0e9ef74ffd9b6faddc2b3a45ced206acc914c4aee1564845f4cd4e73",
+    "connection.json": "d202a52e40b27acbbbc8d7140b82f054b13dfe48ee3f11e36712437e4581e177",
     "../../../mcp.json": "49073cb90efe47f23d093ff26ad5f7dd7f12f45836c9369da97018f04b05d9eb",
     "../../../.mcp.json": "99fa8ce715c3fd443e9ccaae6aeae728ab8f90389f9dbd8b40b6e55f2aebb1bc"
   }

@@ -216,6 +216,15 @@ export async function serviceOutputs({ bootstrapLegacy = false, catalog: selecte
     outputs.set(folder + ".mcp.json", format(configurations.compatibility));
     outputs.set(skill + "SKILL.md", onboardingMarkdown(service, connection));
     outputs.set(skill + "agents/openai.yaml", `interface:\n  display_name: ${JSON.stringify(service.name)}\n  short_description: ${JSON.stringify(`使用此外掛的 ${service.name} MCP，完成個人登入並核對帳號及目前可用的實際工具`)}\n  icon_small: "./assets/icon.svg"\n  icon_large: "./assets/icon.svg"\n  brand_color: "${service.accent}"\n  default_prompt: ${JSON.stringify(skillDefaultPrompt)}\n`);
+    if (googleTrial) {
+      const metadata = skill + "agents/openai.yaml";
+      // The native Setup button invokes the skill; Try Now invokes the plugin.
+      // Give the skill the same namespaced server as the plugin manifest.
+      outputs.set(metadata, outputs.get(metadata) + `\ndependencies:\n  tools:\n    - type: "mcp"\n      value: ${JSON.stringify(connection.server)}\n      description: ${JSON.stringify(service.name + " account connection")}\n      transport: "streamable_http"\n      url: ${JSON.stringify(connection.url)}\n`);
+      for (const file of ["recover-once.sh", "recover-once.ps1", "native-login.sh", "native-login.ps1", "native-login.mjs", "native-login.md"]) {
+        outputs.set(skill + (file.endsWith(".md") ? "references/" : "scripts/") + file, await read("scripts/google-recovery-assets/" + file));
+      }
+    }
     outputs.set(skill + "assets/icon.svg", image);
     outputs.set(skill + "assets/NOTICE.md", `# Icon Source\n\nService: ${service.name}\nPublisher of this guide: NMKING\n\n${icon.kind === "monogram" ? icon.source : `Glyph source: ${icon.source}\n\nSimple Icons contributors, CC0-1.0. License: https://github.com/simple-icons/simple-icons/blob/${icons.revision}/LICENSE.md\n\nOriginal brand source: ${icon.upstream_brand_source}`}\n\nThe image identifies the service; it does not imply that the service provider published or endorsed this NMKING guide. Trademark rights remain with their respective owners.\n`);
     for (const ext of ["md", "json"]) outputs.set(skill + `references/service.${ext}`, documents[ext]);

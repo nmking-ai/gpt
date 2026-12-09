@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { root } from "./sync-connect.mjs";
-import { gmailOnboardingSteps, gmailReadmeText } from "./gmail-onboarding.mjs";
 import { googleConsentBoundary, googleServiceOnboarding, googleTrialServices } from "./google-authorization-handoff.mjs";
 
 export async function readConnections() {
@@ -76,13 +75,11 @@ export function authenticationSummary(connection) {
 
 export function pluginReadme(service, connection) {
   const isGoogleComposio = googleTrialServices.has(service.id) && connection.provider === "composio";
-  const local = service.id === "gmail"
-    ? gmailReadmeText
-    : connection.transport === "stdio"
+  const local = connection.transport === "stdio"
     ? "首次使用需要 uv／uvx、Git 與 Python 3.13。未安裝這些依賴時，外掛雖可安裝，MCP 尚不能啟動；請先讓 Codex 協助核對並經同意安裝。之後以 open_colab_browser_connection 開啟本機 Colab 分頁登入及連接。"
     : connection.provider === "composio"
       ? isGoogleComposio
-        ? `如需登入 Composio，依此外掛的連線提示操作。收到 ${service.name} 的授權網址後，請複製到自己的預設瀏覽器，完成後回覆「已完成」。這是兩個獨立步驟。`
+        ? `按「設定 ${service.name}」或「立即試用」。需要授權時，請複製對話中的網址到自己的瀏覽器；完成後回覆「已完成」。已有可用帳號就直接沿用。`
         : `安裝後先連接 Composio，再讓 Codex 完成 ${connection.toolkit} 的帳號授權。這是兩個獨立步驟；只有 Composio 登入不代表服務已可用。`
       : "安裝後在此外掛的連線介面點選連接／登入，於服務提供者的瀏覽器頁面核對帳號與權限並確認。已有效登入時可沿用。";
   const install = isGoogleComposio
@@ -93,9 +90,8 @@ export function pluginReadme(service, connection) {
 
 export function onboardingMarkdown(service, connection) {
   const name = `nmking-${service.id}-connect`;
-  const isGmail = service.id === "gmail";
   const isGoogleComposio = googleTrialServices.has(service.id) && connection.provider === "composio";
-  const onboarding = isGmail ? gmailOnboardingSteps : isGoogleComposio
+  const onboarding = isGoogleComposio
     ? googleServiceOnboarding(service.name, connection.toolkit)
     : connection.provider === "composio"
     ? `1. 先完成此外掛所帶 Composio MCP 的 OAuth。連上 Composio 不等於服務已授權；不得把內建連接器登入當成此外掛成功。\n2. 只為 toolkit \`${connection.toolkit}\` 查詢現有連線。先讀目前 COMPOSIO_SEARCH_TOOLS、COMPOSIO_MANAGE_CONNECTIONS 等實際 schema，不硬套歷史參數。相同帳號且 ACTIVE 時先沿用；多個帳號時先請使用者選擇。\n3. 若所選 toolkit 尚未連線，說明 Composio 是第三方及實際權限，取得使用者對該服務的確認，再產生新的 Connect Link；讓使用者在瀏覽器登入並親自確認。不要替其他 toolkit 開授權。\n4. 用目前可用的 WAIT_FOR_CONNECTIONS 或連線查詢確認 ACTIVE，再呼叫此服務的唯讀身分／帳號工具，明確綁定本輪 ACCOUNT_ID。Composio meta-tool 與內層 tool_slug／arguments 分開，先讀完整 schema。不同 toolkit 不得誤用同一個帳號 ID；文件中的歷史值與變數不能直接送出。\n5. 只有需要跨服務任務時，才另請使用者選擇其他外掛／帳號與授權；共用 Composio 端點不是跨服務全權授權。`

@@ -1,6 +1,6 @@
 {
   "name": "nmking-gmail",
-  "version": "0.2.7",
+  "version": "0.2.8",
   "description": "Independently installable Gmail MCP plugin with bundled server configuration and user-owned onboarding.",
   "author": {
     "name": "小霸王有限公司 / NMKING",
@@ -35,7 +35,7 @@
     "composerIconDark": "./skills/nmking-gmail-connect/assets/icon.svg",
     "brandColor": "#CA3024",
     "defaultPrompt": [
-      "開始試用 Gmail（我同意透過 Composio 啟動此服務的 Google 授權）"
+      "開始試用 Gmail，需要授權時請直接給我網址。"
     ]
   },
   "extensions": {

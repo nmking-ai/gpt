@@ -1,6 +1,6 @@
 {
   "name": "nmking-google-drive",
-  "version": "0.2.5",
+  "version": "0.2.6",
   "description": "Independently installable Google Drive MCP plugin with bundled server configuration and user-owned onboarding.",
   "author": {
     "name": "小霸王有限公司 / NMKING",
@@ -35,7 +35,7 @@
     "composerIconDark": "./skills/nmking-google-drive-connect/assets/icon.svg",
     "brandColor": "#2568CB",
     "defaultPrompt": [
-      "開始試用 Google Drive（我同意透過 Composio 啟動此服務的 Google 授權）"
+      "開始試用 Google Drive，需要授權時請直接給我網址。"
     ]
   },
   "extensions": {
